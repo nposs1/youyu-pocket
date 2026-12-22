@@ -77,3 +77,9 @@ gh release view v1.0.0 --repo "$repo" --json url,assets --jq '.url, .assets[].na
 - 使用原签名密钥发布原地升级，或按[构建说明](BUILD.md)独立签名自己的分支。私钥只在发布者控制的安全环境中使用。
 - 版本更新时同步检查 package.json、锁文件、Android 清单、构建校验脚本、发布脚本、文档、CI 引用与更新日志。切勿覆盖已分发的历史版本。
 - 需要继续推送时，可将目标仓库添加为名为 github 的远端。离线克隆的 origin 默认指向本地 bundle。
+
+## 通过 GitHub Actions 分发已签名文件
+
+在本仓库中，维护者还可以通过 Actions → Publish tagged packages → Run workflow 发布已经推送的版本。先确认该标签的测试通过，在 main 分支的 docs/releases 下准备以标签命名的 Markdown 说明，例如 [v1.0.0.md](releases/v1.0.0.md)。选择 main，输入已有的版本标签并运行。已经发布的版本不必重复运行。
+
+工作流只从 main 历史中的指定标签提取安装文件和许可证，在上传前核对四个分发文件的 SHA-256，不需要安卓签名私钥。只有手动发布任务申请仓库内容写入权限。Fork 后如需启用，请自行核对仓库名限制、说明中的下载链接和签名证书信息。

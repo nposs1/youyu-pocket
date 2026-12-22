@@ -1,0 +1,48 @@
+name: Publish tagged packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'nposs1/youyu-pocket'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate tag and extract only the distribution files
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s "docs/releases/$TAG.md"
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          git archive "$commit" "packages/$TAG" LICENSE THIRD_PARTY_NOTICES.md | tar -x -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/packages/$TAG"
+          sha256sum Youyu.apk Youyu.scriptable Youyu.js Youyu-web.zip | diff -u SHA256SUMS -
+      - name: Create release with verified attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/packages/$TAG"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "有余记账 $TAG · 离线个人账本" --notes-file "docs/releases/$TAG.md" \
+            "$dir/Youyu.apk" "$dir/Youyu.scriptable" "$dir/Youyu.js" "$dir/Youyu-web.zip" \
+            "$dir/SHA256SUMS" "$RUNNER_TEMP/LICENSE" "$RUNNER_TEMP/THIRD_PARTY_NOTICES.md"
