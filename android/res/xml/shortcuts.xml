@@ -1,0 +1,8 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+ <shortcut android:shortcutId="record" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/record">
+   <intent android:action="app.youyu.pocket.RECORD" android:targetPackage="app.youyu.pocket" android:targetClass="app.youyu.pocket.MainActivity"/>
+ </shortcut>
+ <shortcut android:shortcutId="details" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/details">
+   <intent android:action="app.youyu.pocket.DETAILS" android:targetPackage="app.youyu.pocket" android:targetClass="app.youyu.pocket.MainActivity"/>
+ </shortcut>
+</shortcuts>

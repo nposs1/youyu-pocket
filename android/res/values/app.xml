@@ -1,0 +1,12 @@
+<resources>
+  <string name="title">有余记账</string>
+  <string name="record">记一笔</string>
+  <string name="details">收支明细</string>
+  <style name="Youyu" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">#F5F7FB</item>
+    <item name="android:statusBarColor">#163C9F</item>
+    <item name="android:navigationBarColor">#0D1422</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+</resources>

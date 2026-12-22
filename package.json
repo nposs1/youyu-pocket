@@ -1,0 +1,29 @@
+{
+  "name": "youyu-pocket",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test tests/*.test.js",
+    "start": "node build.mjs && node scripts/serve.mjs",
+    "verify": "node scripts/verify-release.mjs",
+    "android": "bash android/build.sh",
+    "screenshots": "node scripts/screenshots.cjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "fake-indexeddb": "^6.2.4"
+  },
+  "description": "有余记账 · 安卓、iPhone Scriptable 和 PWA 共用的中文个人账本",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  }
+}

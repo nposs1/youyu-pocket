@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.apk binary
+*.scriptable binary
+packages/**/Youyu.js binary
+packages/**/SHA256SUMS text eol=lf
+
+# Preserve the trailing blank line embedded in the signed v1.0.0 payload.
+style.css whitespace=-blank-at-eof

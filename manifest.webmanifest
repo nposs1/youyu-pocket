@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "有余记账",
+  "short_name": "有余记账",
+  "description": "收支、发薪预算、还款和存钱目标",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#285cf7",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "shortcuts": [
+    {"name": "记一笔", "url": "/?action=record"},
+    {"name": "收支明细", "url": "/?action=details"}
+  ]
+}
