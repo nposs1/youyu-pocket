@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -33,13 +33,15 @@ jobs:
           distribution: temurin
       - name: Prepare Android SDK and Java compiler
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/ecj.jar" https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.42.0/ecj-3.42.0.jar
           echo "ECJ=$RUNNER_TEMP/ecj.jar" >> "$GITHUB_ENV"
           echo "SDK_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
           echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
       - name: Build unsigned Android package
         run: npm run android
-      - name: Compare tagged build with published artifacts
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Compare release build with published artifacts
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         run: node scripts/verify-release.mjs --android
