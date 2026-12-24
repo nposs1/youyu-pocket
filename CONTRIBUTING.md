@@ -18,7 +18,7 @@ npm start
 ```
 
 3. 打开 [本机站点](http://127.0.0.1:4170/)。开发时使用独立的测试浏览器配置文件。若看到缓存中的旧页面，关闭同源所有窗口再重新打开。修改源码后重新启动预览。
-4. 为修改补充测试。计算与数据校验放在 tests/ledger.test.js 或 tests/v11.test.js，界面、存储和宿主集成测试放在 tests/mobile.test.js。提交前再次运行 npm test、npm run test:mobile 和 git diff --check。
+4. 为修改补充测试。计算与数据校验放在 tests/ledger.test.js、tests/v11.test.js 或 tests/v12.test.js，界面、存储和宿主集成测试放在 tests/mobile.test.js。提交前再次运行 npm test、npm run test:mobile 和 git diff --check。
 
 ### 建议的回归场景
 
@@ -38,7 +38,7 @@ npx playwright install chromium
 npm run screenshots
 ```
 
-已安装 Chromium 时也可跳过浏览器下载，用 `CHROMIUM=/usr/bin/chromium npm run screenshots` 指定路径。输出会更新 docs/images/v1.1 中的四张 PNG。不同操作系统和字体会影响渲染。
+已安装 Chromium 时也可跳过浏览器下载，用 `CHROMIUM=/usr/bin/chromium npm run screenshots` 指定路径。输出会更新 docs/images/v1.2 中的五张 PNG。新功能演练截图由 scripts/features-e2e.cjs 输出到 build/qa。不同操作系统和字体会影响渲染。
 
 ## 提交 Pull Request
 
