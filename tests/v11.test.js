@@ -183,7 +183,7 @@ test('旧账完整迁移与换机保留余额、预测、目标和固定核销�
     { levels: [0] },
     { levels: [100, 30] },
     { levels: [30, 30] },
-    { v: 3 },
+    { v: 4 },
   ])
     assert.throws(() => upgrade({ ...next, ...fields }, day))
 })

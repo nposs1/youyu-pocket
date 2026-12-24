@@ -27,7 +27,7 @@ export function plan(old, input) {
     }
   }
   const label =
-    previous.book.v === 1
+    previous.book.v < book.v
       ? '升级前备份'
       : op === 'save'
         ? '自动备份'

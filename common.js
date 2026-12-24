@@ -13,8 +13,11 @@ export const cats = [
     '其他',
   ],
   incomes = ['工资', '奖金', '兼职', '理财', '红包', '利息', '其他']
-export const fmt = (n) =>
-  (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const currencyFormat = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+export const fmt = (n) => currencyFormat.format(n / 100)
 export const cash = (n) => (n < 0 ? '−¥' + fmt(-n) : '¥' + fmt(n))
 export const id = () =>
   crypto.randomUUID?.() ||

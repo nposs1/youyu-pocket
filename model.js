@@ -1,3 +1,5 @@
+import { features, checkFeatures, category } from './catalog.js'
+import { activeBin } from './recovery.js'
 import { day, shift, monthly, diff, cats, incomes, sum } from './common.js'
 import { assets, defaults, kinds, reasons } from './accounts.js'
 import { terms, baseTerms, paid, migrateParts, modes } from './debt.js'
@@ -6,7 +8,8 @@ export { balance } from './accounts.js'
 export { paid } from './debt.js'
 
 export const blank = () => ({
-  v: 2,
+  v: 3,
+  ...features(),
   pay: 10,
   limit: 0,
   daily: 0,
@@ -25,12 +28,12 @@ export const blank = () => ({
 })
 
 export function upgrade(raw, today = day()) {
-  if (raw?.v === 2) return validate(raw, today)
-  if (raw?.v !== 1) throw Error('账本版本不受支持，请保留原文件')
+  if (![1, 2, 3].includes(raw?.v)) throw Error('账本版本不受支持，请保留原文件')
   validate(raw, today)
+  if (raw.v === 3) return { ...raw, bin: activeBin(raw, today) }
   raw = JSON.parse(JSON.stringify(raw))
-  const b = { ...raw, v: 2, levels: [80, 100], prefs: defaults(raw.a[0].id), t: migrateParts(raw) }
-  return validate(b, today)
+  if (raw.v === 1) raw = { ...raw, levels: [80, 100], prefs: defaults(raw.a[0].id), t: migrateParts(raw) }
+  return validate({ ...raw, ...features(), v: 3 }, today)
 }
 export function schedule(b, today = day()) {
   if (b.v === 1) b = upgrade(b, today)
@@ -108,14 +111,16 @@ const key = (s) => typeof s === 'string' && /^[a-zA-Z0-9-]{1,48}$/.test(s)
 const bool = (s) => s === undefined || typeof s === 'boolean'
 export function validate(b, today = day()) {
   check(
-    [1, 2].includes(b?.v) &&
+    [1, 2, 3].includes(b?.v) &&
       money(b.limit) &&
       money(b.daily) &&
       Number.isInteger(b.pay) &&
       b.pay > 0 &&
       b.pay <= 31,
   )
-  const v2 = b.v === 2
+  const v2 = b.v >= 2
+  const allowed = (type, k) =>
+    b.v === 3 ? category(b, type, k) : (type === '支出' ? cats : incomes).includes(k)
   check(
     new TextEncoder().encode(JSON.stringify(b)).length <= (v2 ? 3500000 : 1750000),
     '账本接近容量上限，请先导出备份并整理旧流水',
@@ -139,7 +144,7 @@ export function validate(b, today = day()) {
         check((!x.kind || kinds.includes(x.kind)) && bool(x.allow) && bool(x.include) && x.id !== 'last')
       if (k === 'g') check(money(x.saved) && x.saved <= x.amount && date(x.end), '已存金额不能超过目标')
       if (k === 'f') {
-        check(date(x.start) && cats.includes(x.cat))
+        check(date(x.start) && allowed('支出', x.cat))
         fixed.set(x.id, x)
       }
     }
@@ -150,6 +155,7 @@ export function validate(b, today = day()) {
     b.a.length > 0 && new Set(b.a.map((a) => a.name)).size === b.a.length,
     '请保留至少一个账户，账户名称不可重复',
   )
+  if (b.v === 3) checkFeatures(b, { check, positive, str, key, date, acc })
   if (v2) {
     check(['余额升序', '余额降序', '自定义'].includes(b.prefs?.sort) && bool(b.prefs.strict))
     for (const type of ['支出', '收入', '转账']) {
@@ -233,10 +239,7 @@ export function validate(b, today = day()) {
           ['余额调整', '估值变动'].includes(t.cat) &&
           t.reason === t.cat,
       )
-    else
-      check(
-        !t.to && (t.type === '支出' ? cats.includes(t.cat) : t.type === '收入' && incomes.includes(t.cat)),
-      )
+    else check(!t.to && ['支出', '收入'].includes(t.type) && allowed(t.type, t.cat))
     if (t.reason || t.type === '调整') {
       check(reasons.includes(t.reason) && Number.isSafeInteger(t.before) && Number.isSafeInteger(t.after))
       const delta = t.after - t.before
