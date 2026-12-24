@@ -1,5 +1,12 @@
+import { TxButton } from './gestures.jsx'
+import { Templates, TemplateEditor } from './entry-tools.jsx'
+import { CatalogEditor, EditCategory, LayoutEditor } from './organize.jsx'
+import { category, nameOf, options as optionsFor, glyphs, members } from './catalog.js'
+import { recycle, recoverItem } from './recovery.js'
+import { Bin, RestorePreview } from './recovery-ui.jsx'
+import { PawPrint, Coffee, Plane, Tags, Bookmark, PanelsTopLeft, History } from 'lucide-react'
 import { bindViewport } from './viewport.js'
-import { api, originalBook, android, scripted } from './store.js'
+import { api, originalBook, android } from './store.js'
 import { Install, download, installApp } from './install.jsx'
 import React, { useState as state, useEffect, useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -66,11 +73,11 @@ import {
   upgrade,
 } from './model.js'
 import { preferred, shortfalls } from './accounts.js'
-import { budget, markBudget } from './budget.js'
+import { budget, markBudget, dailyAllowance } from './budget.js'
 import { Accounts, AccountView, AccountEdit, Preferences, Reconcile } from './account-ui.jsx'
 import { DebtEditor, DebtPlan } from './debt-ui.jsx'
 import { Entry } from './entry.jsx'
-import { BudgetCard, BudgetSettings, Forecast } from './budget-ui.jsx'
+import { BudgetCard, BudgetSettings, Forecast, CategoryBudgets } from './budget-ui.jsx'
 import { Field, Money, Picker, Actions, cents } from './controls.jsx'
 import { ArrowLeft, Percent } from 'lucide-react'
 installApp()
@@ -125,9 +132,10 @@ const catIcons = [
   Gift,
   BriefcaseBusiness,
   TrendingUp,
-  Gift,
+  Plane,
   Percent,
-  Coins,
+  Coffee,
+  PawPrint,
 ]
 const mm = (d) => +d.slice(5, 7) + '月' + +d.slice(8) + '日'
 const current = () => day().slice(0, 7)
@@ -162,7 +170,12 @@ function SymbolBox({ icon: I, color = '#3166fc' }) {
     </span>
   )
 }
-function Category({ name }) {
+function Category({ name, b, type = '支出', glyph, color }) {
+  const c = b && category(b, type, name)
+  if (c || glyph)
+    return (
+      <SymbolBox icon={catIcons[glyphs.indexOf(glyph || c.icon)] || Ellipsis} color={color || c.color} />
+    )
   let i = [...cats, ...incomes].indexOf(name)
   return (
     <SymbolBox
@@ -256,9 +269,15 @@ function Chart({ end, list, hide }) {
     [tip, hover] = state(-1)
   const n = range === '近7天' ? 7 : 30,
     days = Array.from({ length: n }, (_, i) => shift(end, i - n + 1))
-  const data = ['收入', '支出'].map((type) =>
-    days.map((d) => sum(list.filter((t) => t.date === d && t.type === type)) / 100),
-  )
+  const data = React.useMemo(() => {
+    const sums = new Map()
+    for (const t of list) {
+      if (t.date < days[0] || t.date > end) continue
+      const key = t.type + t.date
+      sums.set(key, (sums.get(key) || 0) + t.amount)
+    }
+    return ['收入', '支出'].map((type) => days.map((d) => (sums.get(type + d) || 0) / 100))
+  }, [list, end, n])
   let max = Math.max(4, ...data.flat()),
     base = 10 ** Math.floor(Math.log10(max / 4)),
     step = Math.ceil(max / 4 / base) * base
@@ -385,20 +404,17 @@ function Chart({ end, list, hide }) {
     </section>
   )
 }
-function categories(list, kind) {
-  const arr = (kind === '收入' ? incomes : cats)
-    .map((name, i) => ({
-      name,
-      amount: sum(list.filter((t) => t.cat === name && t.type === kind)),
-      color: colors[i],
-    }))
-    .filter((x) => x.amount)
+function categories(list, kind, b) {
+  const totals = new Map()
+  for (const t of list) if (t.type === kind) totals.set(t.cat, (totals.get(t.cat) || 0) + t.amount)
+  return b.catalog
+    .filter((c) => c.type === kind && totals.has(c.id))
+    .map((c) => ({ ...c, amount: totals.get(c.id) }))
     .sort((a, b) => b.amount - a.amount)
-  return arr
 }
-function Ring({ list, show, more, month }) {
+function Ring({ list, show, more, month, b }) {
   let [kind, set] = state('支出')
-  let rows = categories(list, kind),
+  let rows = categories(list, kind, b),
     total = sum(rows),
     start = 0
   if (rows.length > 5)
@@ -475,8 +491,28 @@ function Ring({ list, show, more, month }) {
   )
 }
 const modes = ['跟随系统', '浅色', '深色']
+const accents = ['经典蓝', '翡翠绿', '极简黑白', '暖杏色']
+const signs = ['默认', '红收绿支', '绿收红支']
+function useChoice(name, values) {
+  const [choice, set] = state(() => {
+    try {
+      const value = localStorage.getItem('youyu.' + name)
+      if (values.includes(value)) return value
+    } catch {}
+    return values[0]
+  })
+  useLayoutEffect(() => {
+    document.documentElement.dataset[name] = choice
+    try {
+      localStorage.setItem('youyu.' + name, choice)
+    } catch {}
+  }, [name, choice])
+  return [choice, set]
+}
 const preferenceKey = 'youyu.appearance'
 function useAppearance() {
+  const [accent, setAccent] = useChoice('accent', accents)
+  const [sign, setSign] = useChoice('sign', signs)
   const [mode, choose] = state(() => {
     try {
       const saved = localStorage.getItem(preferenceKey)
@@ -517,6 +553,16 @@ function useAppearance() {
     <section className="appearance">
       <h2>外观</h2>
       <Seg options={modes} value={mode} on={update} />
+      <div className="themeChoices">
+        {accents.map((n, i) => (
+          <button type="button" key={n} aria-pressed={n === accent} onClick={() => setAccent(n)}>
+            <i style={{ background: ['#285cf7', '#00755e', '#323640', '#a84c19'][i] }} />
+            {n}
+          </button>
+        ))}
+      </div>
+      <small>收支金额配色</small>
+      <Seg options={signs} value={sign} on={setSign} />
     </section>
   )
 }
@@ -553,11 +599,31 @@ function App() {
       } catch {}
     shortcut(null)
   }, [book, resumeShortcut])
+  const [undoId, U] = state('')
+  const [maxRows, Max] = state(100)
+  const ledger = React.useMemo(
+    () =>
+      book && {
+        accountNames: new Map(book.a.map((a) => [a.id, a.name])),
+        forecast: schedule(book, today),
+        sorted: book.t.slice().sort((a, b) => b.date.localeCompare(a.date)),
+        status: budget(book, today),
+        capStatus: book.caps.map((cap) => budget(book, today, cap)),
+      },
+    [book, today],
+  )
   const show = (n) => (hide ? '••••' : cash(n))
-  function toast(m) {
+  function toast(m, undo = '') {
+    U(undo)
     clearTimeout(timer.current)
     N(m)
-    timer.current = setTimeout(() => N(''), 3000)
+    timer.current = setTimeout(
+      () => {
+        N('')
+        U('')
+      },
+      undo ? 6500 : 3000,
+    )
   }
   async function sync(force = false) {
     if (lock.current) return
@@ -619,6 +685,7 @@ function App() {
   function go(i, filter = {}, remember = false) {
     if (lock.current) return
     Trail(remember ? [...trail, { page, filter: currentFilter, scroll: window.scrollY }] : [])
+    Max(100)
     P(i)
     F(filter)
     open()
@@ -655,10 +722,10 @@ function App() {
   async function save(data, options = {}) {
     if (lock.current) return
     try {
-      const { op = 'save', row, approved = false } = options
+      const { op = 'save', row, approved = false, again = false } = options
       validate(data)
       Err('')
-      let notice = 0
+      let notice = ''
       if (op === 'save') {
         if (!approved) {
           const shortage = shortfalls(book, data)
@@ -674,13 +741,24 @@ function App() {
                 t.to === row.to,
             )
           if (shortage.length || duplicate) {
-            G({ data, row, shortage, duplicate })
+            if (!modal) D({ k: 'bin' })
+            G({ data, row, shortage, duplicate, again })
             return
           }
         }
         const marked = markBudget(book, data, today)
         data = marked.book
-        notice = marked.notice
+        const tip = marked.notices.sort((a, b) => b.level - a.level)[0]
+        if (tip)
+          notice =
+            (tip.id === 'total'
+              ? b.cycle.kind === '自然月'
+                ? '月预算'
+                : '本期预算'
+              : nameOf(b, '支出', tip.id) + '预算') +
+            '已达 ' +
+            tip.level +
+            '%'
       }
       lock.current = true
       requestNumber.current++
@@ -688,7 +766,16 @@ function App() {
       const r = await api({ op, rev, ...(op === 'backup' ? {} : { book: data }) })
       R(r.rev)
       B(r.book)
-      D(modal?.resume || null)
+      D(
+        modal?.resume ||
+          (again && row
+            ? {
+                k: 't',
+                repeat: id(),
+                x: { type: row.type, account: row.account, date: row.date, to: row.to },
+              }
+            : null),
+      )
       G(null)
       reveal(false)
       if (op === 'restore') {
@@ -701,9 +788,12 @@ function App() {
           ? '本机备份已创建'
           : op === 'restore'
             ? '账本已恢复'
-            : notice
-              ? '已保存 · 月预算已达 ' + notice + '%'
-              : '已存到本机',
+            : modal?.k === 'delete'
+              ? '已移至回收站'
+              : notice
+                ? '已保存 · ' + notice
+                : '已存到本机',
+        modal?.k === 'delete' ? data.bin[0].record.id : '',
       )
       O(false)
       H(r.history)
@@ -754,14 +844,15 @@ function App() {
       </div>
     )
   const b = book,
-    s = schedule(b, today),
-    list = b.t.slice().sort((a, b) => b.date.localeCompare(a.date)),
+    s = ledger.forecast,
+    list = ledger.sorted,
     monthList = list.filter((t) => t.date.startsWith(month)),
     income = sum(monthList.filter((t) => t.type === '收入')),
     expense = sum(monthList.filter((t) => t.type === '支出')),
-    spent = sum(b.t.filter((t) => t.date.startsWith(current()) && t.type === '支出'))
+    status = ledger.status,
+    spent = status.spent
   const end = month === current() ? today : shift(monthly(month + '-01', 1), -1)
-  const acc = (i) => b.a.find((a) => a.id === i)?.name
+  const acc = (i) => ledger.accountNames.get(i)
   let alerts = []
   if (s.left < 0)
     alerts.push({
@@ -769,10 +860,18 @@ function App() {
       text: '预计缺口 ' + show(-s.left),
       click: () => open('forecast'),
     })
-  const status = budget(b, today)
-  if (status.reached)
+  for (const [i, cap] of b.caps.entries()) {
+    const met = ledger.capStatus[i]
+    if (met.range.active && met.reached)
+      alerts.push({
+        title: nameOf(b, '支出', cap.cat) + '预算已达 ' + met.reached + '%',
+        text: '已用 ' + show(met.spent) + ' / ' + show(cap.limit),
+        click: () => go(6),
+      })
+  }
+  if (status.range.active && status.reached)
     alerts.push({
-      title: '本月预算已达 ' + status.reached + '%',
+      title: '本期预算已达 ' + status.reached + '%',
       text:
         '已用 ' +
         show(spent) +
@@ -833,15 +932,38 @@ function App() {
       </button>
     )
   }
+  function undo(id) {
+    if (lock.current) return
+    try {
+      const data = recoverItem(book, id, today)
+      validate(data)
+      const item = book.bin.find((i) => i.record.id === id)
+      save(data, { row: item?.key === 't' ? item.record : undefined })
+    } catch (e) {
+      if (modal) Err(e.message)
+      else toast(e.message)
+    }
+  }
+  function copyRow(t) {
+    const { account, amount, type, cat, to, note } = t
+    open('t', { x: { account, amount, type, cat, to, note, date: today } })
+  }
   function rows(data) {
     return data.length ? (
       data.map((t) => (
-        <button key={t.id} className="row tx" onClick={() => open(t.reason ? 'audit' : 't', { x: t })}>
-          <Category name={t.cat} />
+        <TxButton
+          key={t.id}
+          actions={() => open('txTools', { x: t })}
+          copy={!t.reason && !t.debt && !t.fixed ? () => copyRow(t) : null}
+          onClick={() => open(t.reason ? 'audit' : 't', { x: t })}
+        >
+          <Category b={b} type={t.type} name={t.cat} />
           <div className="grow">
-            <b>{t.type === '转账' ? acc(t.account) + ' → ' + acc(t.to) : t.note || t.cat}</b>
+            <b>
+              {t.type === '转账' ? acc(t.account) + ' → ' + acc(t.to) : t.note || nameOf(b, t.type, t.cat)}
+            </b>
             <small>
-              {t.reason || t.cat}
+              {t.reason || nameOf(b, t.type, t.cat)}
               {t.fixed ? ' · 已核销' : t.debt ? ' · 已还款' : ''}
               <span className="phone-date">
                 {' '}
@@ -854,11 +976,14 @@ function App() {
           <span className="desktop">
             {t.date === today ? '今天' : t.date === shift(today, -1) ? '昨天' : mm(t.date)}
           </span>
-          <strong className={t.type === '收入' ? 'green' : t.type === '转账' ? 'blue' : ''}>
+          <strong
+            data-flow={t.type}
+            className={t.type === '收入' ? 'green' : t.type === '转账' ? 'blue' : ''}
+          >
             {signed(t)}
             {show(t.amount)}
           </strong>
-        </button>
+        </TxButton>
       ))
     ) : (
       <Empty text="暂无流水，点击「记一笔」添加" />
@@ -892,11 +1017,11 @@ function App() {
       <Empty text="未来 7 天暂无提醒" />
     )
   }
-  const shared = { b, s, today, show, open, go, save, busy, fail: Err }
+  const shared = { b, s, Category, today, show, open, go, save, busy, fail: Err }
   function dueList(items) {
     return items.map((q) => (
       <button key={q.x.id + (q.term || q.date)} className="row" onClick={() => pay(q)}>
-        <Category name={q.x.cat || '还款'} />
+        <Category b={b} name={q.x.cat || '还款'} />
         <div className="grow">
           <b>{q.x.name}</b>
           <small className={q.date < today ? 'red' : ''}>
@@ -911,8 +1036,60 @@ function App() {
     ))
   }
   function overview() {
+    const visible = optionsFor(b, '支出')
+    const keys = b.home.quick.filter((k) => k === '转账' || visible.some((c) => c.id === k))
+    const cards = {
+      快捷记账: (
+        <section className="quick" style={{ '--columns': [1, 2, 3, 4, 5, 3, 4, 4, 3][keys.length] }}>
+          {keys.map((key) => (
+            <button
+              key={key}
+              onClick={() => open('t', key === '转账' ? { type: '转账' } : { x: { cat: key } })}
+            >
+              <Category b={b} name={key} />
+              <span>{nameOf(b, '支出', key)}</span>
+            </button>
+          ))}
+          <button className="openTemplates" onClick={() => open('templates')}>
+            <span className="symbol">
+              <Bookmark size={19} />
+            </span>
+            <span>模板</span>
+          </button>
+        </section>
+      ),
+      发薪前预测: <Forecast {...shared} />,
+      本期预算: <BudgetCard {...shared} compact />,
+      近期账单: s.pending.length > 0 && (
+        <section className="soon">
+          <div className="head">
+            <h2>近期账单</h2>
+            <button className="link" onClick={() => go(6)}>
+              全部待付
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          {dueList(s.pending.slice(0, 3))}
+        </section>
+      ),
+      近期明细: (
+        <section className="recent">
+          <div className="head">
+            <h2>近期明细</h2>
+            <button className="quiet" onClick={() => go(1)}>
+              全部明细 <ChevronRight size={16} />
+            </button>
+          </div>
+          {rows(monthList.slice(0, 5))}
+        </section>
+      ),
+      收支趋势: <Chart end={end} list={list} hide={hide} />,
+      分类统计: (
+        <Ring b={b} month={month} list={monthList} show={show} more={(type) => open('stats', { type })} />
+      ),
+    }
     return (
-      <div className="overview">
+      <div className="overview customHome">
         <section className="hero">
           <div className="asset">
             当前总资产 (元){' '}
@@ -950,17 +1127,6 @@ function App() {
             ))}
           </div>
         </section>
-        <section className="quick">
-          {['餐饮', '交通', '购物', '转账'].map((name) => (
-            <button
-              key={name}
-              onClick={() => open('t', name === '转账' ? { type: '转账' } : { x: { cat: name } })}
-            >
-              <Category name={name} />
-              {name}
-            </button>
-          ))}
-        </section>
         {rev === 0 && (
           <section className="first">
             <h2>开始记账</h2>
@@ -975,32 +1141,15 @@ function App() {
             </div>
           </section>
         )}
-        <Forecast {...shared} />
-        <BudgetCard {...shared} compact />
-        {s.pending.length > 0 && (
-          <section className="soon">
-            <div className="head">
-              <h2>近期账单</h2>
-              <button className="link" onClick={() => go(6)}>
-                全部待付
-                <ChevronRight size={16} />
-              </button>
-            </div>
-            {dueList(s.pending.slice(0, 3))}
-          </section>
-        )}
-        <section className="recent">
-          <div className="head">
-            <h2>近期明细</h2>
-            <button className="quiet" onClick={() => go(1)}>
-              全部明细 <ChevronRight size={16} />
-            </button>
-          </div>
-          {rows(monthList.slice(0, 5))}
-        </section>
-
-        <Chart end={end} list={list} hide={hide} />
-        <Ring month={month} list={monthList} show={show} more={(type) => open('stats', { type })} />
+        {b.home.order
+          .filter((item) => !b.home.hidden.includes(item))
+          .map((item) => (
+            <React.Fragment key={item}>{cards[item]}</React.Fragment>
+          ))}
+        <button className="link homeEdit" onClick={() => open('layout')}>
+          <PanelsTopLeft size={16} />
+          自定义首页
+        </button>
       </div>
     )
   }
@@ -1011,6 +1160,7 @@ function App() {
           <BudgetCard {...shared} />
           <Forecast {...shared} />
         </div>
+        <CategoryBudgets {...shared} />
         <section>
           <div className="head">
             <h2>发薪前待付</h2>
@@ -1034,19 +1184,36 @@ function App() {
     )
   }
   function details() {
-    let fl = (k, v) => F({ ...filter, [k]: v }),
-      data = (filter.all ? list : monthList).filter(
+    const group = filter.group && members(b, filter.group)
+    const selected = b.catalog.filter((c) => !filter.type || filter.type === c.type)
+    let fl = (k, v) => {
+        Max(100)
+        F({ ...filter, [k]: v })
+      },
+      data = (filter.all || filter.period ? list : monthList).filter(
         (t) =>
+          (!filter.period || (t.date >= filter.period.start && t.date <= filter.period.end)) &&
+          (!group || group.has(t.cat)) &&
           (!filter.account || [t.account, t.to].includes(filter.account)) &&
           (!filter.type || t.type === filter.type) &&
-          (!filter.cat || filter.cat === t.cat) &&
+          (!filter.cat || filter.cat === t.cat || filter.cat === t.type + '|' + t.cat) &&
           (!filter.q ||
-            (t.date + t.note + t.cat + acc(t.account) + fmt(t.amount).replaceAll(',', '')).includes(
-              filter.q,
-            )),
+            (
+              t.date +
+              t.note +
+              nameOf(b, t.type, t.cat) +
+              acc(t.account) +
+              fmt(t.amount).replaceAll(',', '')
+            ).includes(filter.q)),
       )
     return (
       <section>
+        {filter.period && (
+          <div className="budgetNote">
+            {filter.group ? nameOf(b, '支出', filter.group) + ' · ' : ''}
+            {filter.period.start} 至 {filter.period.end} · 支出
+          </div>
+        )}
         <div className="filters">
           <input
             type="search"
@@ -1056,16 +1223,17 @@ function App() {
           />
           <select
             aria-label="时间范围"
-            value={filter.all || ''}
-            onChange={(e) => fl('all', e.target.value)}
+            value={filter.period ? 'period' : filter.all || ''}
+            onChange={(e) => F({ ...filter, period: null, group: null, all: e.target.value })}
           >
+            {filter.period && <option value="period">预算周期</option>}
             <option value="">{cnMonth(month)}</option>
             <option value="1">全部日期</option>
           </select>
           <select
             aria-label="收支类型"
             value={filter.type || ''}
-            onChange={(e) => F({ ...filter, type: e.target.value, cat: '' })}
+            onChange={(e) => F({ ...filter, type: e.target.value, cat: '', group: null })}
           >
             <option value="">全部类型</option>
             {[...types, '调整'].map((t) => (
@@ -1074,21 +1242,24 @@ function App() {
           </select>
           <select aria-label="分类" value={filter.cat || ''} onChange={(e) => fl('cat', e.target.value)}>
             <option value="">全部分类</option>
-            {[
-              ...new Set(
-                filter.type === '支出'
-                  ? cats
-                  : filter.type === '收入'
-                    ? incomes
-                    : filter.type === '转账'
-                      ? ['转账']
-                      : filter.type === '调整'
-                        ? ['余额调整', '估值变动']
-                        : [...cats, ...incomes, '转账', '余额调整', '估值变动'],
-              ),
-            ].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
+            {selected
+              .filter((c) => !group || group.has(c.id))
+              .map((c) => (
+                <option
+                  key={c.type + c.id}
+                  value={!filter.type && c.id === '其他' ? c.type + '|' + c.id : c.id}
+                >
+                  {c.name}
+                  {!filter.type && c.id === '其他' ? ' · ' + c.type : ''}
+                </option>
+              ))}
+            {(!filter.type || filter.type === '转账') && <option>转账</option>}
+            {(!filter.type || filter.type === '调整') && (
+              <>
+                <option>余额调整</option>
+                <option>估值变动</option>
+              </>
+            )}
           </select>
           <select
             aria-label="筛选账户"
@@ -1110,7 +1281,13 @@ function App() {
           共 {data.length} 笔　收入 {show(sum(data.filter((t) => t.type === '收入')))}　支出{' '}
           {show(sum(data.filter((t) => t.type === '支出')))}
         </div>
-        {rows(data)}
+        {data.length > 0 && <small className="gestureHint">左滑管理流水，长按可复制普通收支或转账</small>}
+        {rows(data.slice(0, maxRows))}
+        {data.length > maxRows && (
+          <button className="soft loadRows" onClick={() => Max((n) => n + 100)}>
+            加载更多 · 还有 {data.length - maxRows} 笔
+          </button>
+        )}
       </section>
     )
   }
@@ -1246,10 +1423,24 @@ function App() {
       )
     }
   }
+  function shortcuts() {
+    return [
+      ['templates', Bookmark, '记账模板'],
+      ['catalog', Tags, '分类管理'],
+      ['layout', PanelsTopLeft, '自定义首页'],
+      ['bin', History, '回收站'],
+    ].map(([key, I, title]) => (
+      <button key={key} onClick={() => open(key)}>
+        <I size={20} />
+        {title}
+      </button>
+    ))
+  }
   function settings() {
     return (
       <>
         {appearance}
+        <section className="menulist">{shortcuts()}</section>
         <section>
           <button className="row" onClick={() => open('prefs')}>
             <SlidersHorizontal size={18} />
@@ -1313,7 +1504,7 @@ function App() {
     )
   }
   function stats(kind) {
-    let data = categories(monthList, kind)
+    let data = categories(monthList, kind, b)
     return (
       <>
         <Seg value={kind} on={(type) => open('stats', { type })} options={['支出', '收入']} />
@@ -1322,8 +1513,8 @@ function App() {
         </p>
         {data.length ? (
           data.map((x) => (
-            <button className="row" key={x.name} onClick={() => go(1, { type: kind, cat: x.name })}>
-              <Category name={x.name} />
+            <button className="row" key={x.name} onClick={() => go(1, { type: kind, cat: x.id })}>
+              <Category b={b} type={kind} name={x.id} />
               <div className="grow">
                 {x.name}
                 <Progress v={(100 * x.amount) / sum(data)} color={x.color} />
@@ -1341,15 +1532,9 @@ function App() {
   const k = modal?.k,
     x = modal?.x
   function remove() {
-    const key = k === 'audit' ? 't' : k
-    let data = { ...b, [key]: b[key].filter((y) => y.id !== x.id) }
-    if (key === 'f' || key === 'd')
-      data.t = b.t.map((t) => {
-        if (t.debt !== x.id && t.fixed !== x.id) return t
-        const { debt, fixed, period, parts, ...rest } = t
-        return rest
-      })
+    const key = k === 'audit' || k === 'txTools' ? 't' : k
     try {
+      const data = recycle(b, key, x, today)
       validate(data)
       open('delete', { data })
     } catch (e) {
@@ -1389,7 +1574,14 @@ function App() {
         ) : (
           <>
             <Field title="名称" name="name" defaultValue={x?.name} />
-            {k === 'f' && <Picker title="分类" name="cat" options={cats} defaultValue={x?.cat || '房租'} />}
+            {k === 'f' && (
+              <Picker
+                title="分类"
+                name="cat"
+                options={optionsFor(b, '支出', x?.cat)}
+                defaultValue={x?.cat || '房租'}
+              />
+            )}
             <Money title={k === 'f' ? '每月金额' : '目标金额'} initial={x?.amount} />
             {k === 'f' ? (
               <>
@@ -1421,7 +1613,7 @@ function App() {
     )
   }
   function warning() {
-    const { data, shortage, duplicate, row } = guard
+    const { data, shortage, duplicate, row, again } = guard
     const first = shortage[0],
       blocked = first && b.prefs.strict
     function fund(transfer) {
@@ -1474,7 +1666,7 @@ function App() {
         >
           {duplicate ? '取消' : first && row ? '更换付款账户' : '返回修改'}
         </button>
-        {first && row && !modal.resume && row.account === first.a.id && (
+        {first && row && k !== 'bin' && !modal.resume && row.account === first.a.id && (
           <div className="actions">
             <button className="soft" onClick={() => fund(false)}>
               补记收入
@@ -1487,7 +1679,11 @@ function App() {
           </div>
         )}
         {!blocked && (
-          <button className="link" disabled={busy} onClick={() => save(data, { approved: true })}>
+          <button
+            className="link"
+            disabled={busy}
+            onClick={() => save(data, { approved: true, row, again })}
+          >
             {duplicate ? '确认另记一笔' : '仍然记录本次变动'}
           </button>
         )}
@@ -1495,6 +1691,14 @@ function App() {
     )
   }
   const titles = {
+    template: x?.id ? '编辑模板' : '新增模板',
+    templates: '记账模板',
+    layout: '自定义首页',
+    catalog: '分类管理',
+    editCat: x ? '编辑分类' : '新增分类',
+    cap: '分类预算',
+    bin: '回收站',
+    txTools: '流水操作',
     prefs: '记账偏好',
     audit: '余额变动记录',
     account: '账户详情',
@@ -1514,7 +1718,11 @@ function App() {
   }
   function content() {
     const props = { ...shared, ...modal, remove }
-    if (hide && !hiddenDetails && ['t', 'a', 'f', 'd', 'settings', 'g', 'reconcile'].includes(k))
+    if (
+      hide &&
+      !hiddenDetails &&
+      ['t', 'a', 'f', 'd', 'settings', 'g', 'reconcile', 'template', 'cap'].includes(k)
+    )
       return (
         <>
           <p>隐私模式已开启。编辑时需要显示这张表单中的金额，其他页面仍会隐藏。</p>
@@ -1523,6 +1731,23 @@ function App() {
           </button>
         </>
       )
+    if (k === 'txTools')
+      return (
+        <div className="menulist">
+          <button onClick={() => open(x.reason ? 'audit' : 't', { x })}>查看与编辑</button>
+          {!x.reason && !x.debt && !x.fixed && <button onClick={() => copyRow(x)}>复制一笔</button>}
+          <button className="red" onClick={remove}>
+            删除流水
+          </button>
+        </div>
+      )
+    if (k === 'layout') return <LayoutEditor {...props} />
+    if (k === 'catalog') return <CatalogEditor {...props} />
+    if (k === 'editCat') return <EditCategory {...props} />
+    if (k === 'templates') return <Templates {...props} />
+    if (k === 'template') return <TemplateEditor {...props} />
+    if (k === 'cap') return <BudgetSettings {...props} />
+    if (k === 'bin') return <Bin {...props} undo={undo} />
     if (k === 'a') return <AccountEdit {...props} />
     if (k === 'account') return <AccountView {...props} />
     if (k === 'prefs') return <Preferences {...props} />
@@ -1571,6 +1796,7 @@ function App() {
       return (
         <div className="menulist">
           {[2, 3, 4, 7].map((i) => nav(i))}
+          {shortcuts()}
           <button onClick={() => open('prefs')}>
             <SlidersHorizontal size={20} />
             记账偏好
@@ -1635,7 +1861,8 @@ function App() {
             ['扣除尚未支付的固定支出及还款', -s.fixed],
             ['扣除预计日常开销', -s.living],
             ['预计可保留', s.left],
-            ['每日可用预算', Math.max(s.per, 0)],
+            ['发薪前日均可用', Math.max(s.per, 0)],
+            ['今日建议可花', dailyAllowance(b, today, s)],
           ].map(([n, v]) => (
             <div key={n} className="line">
               <span>{n}</span>
@@ -1644,7 +1871,7 @@ function App() {
           ))}
           <p>
             日常开销按{b.daily ? '自定金额' : '近 30 天日均支出（不含关联账单及还款）'} {show(s.avg)}{' '}
-            估算，今天已花的部分不重复预留。每日预算为扣除存款及待付账单后的余额除以剩余天数。
+            估算，今天已花的部分不重复预留。今日建议可花按日初额度扣去今日已花金额，取预算和现金两者中较低的上限。
           </p>
           <button className="primary" onClick={() => open('settings')}>
             调整预算
@@ -1654,18 +1881,19 @@ function App() {
     if (['start', 'restore', 'delete'].includes(k))
       return (
         <>
-          <p>
-            {
+          {k === 'restore' ? (
+            <RestorePreview {...shared} data={modal.data} />
+          ) : (
+            <p>
               {
-                start: '请填写各账户的当前余额，留空按 0 元计算。之后可在账户资产中修改。',
-                restore:
-                  '备份内有 ' +
-                  modal.data?.t.length +
-                  ' 笔流水。请先导出原账本。恢复会替换当前账本，不会合并记录。系统会先保留一份恢复前备份。',
-                delete: '确定删除这条记录？删除计划会保留已支付的流水，删除流水会重新计算余额和关联计划。',
-              }[k]
-            }
-          </p>
+                {
+                  start: '请填写各账户的当前余额，留空按 0 元计算。之后可在账户资产中修改。',
+                  delete:
+                    '移至回收站后可在 30 天内恢复。删除计划会保留已支付的流水，删除流水会重新计算余额和关联计划。',
+                }[k]
+              }
+            </p>
+          )}
           {k === 'start' ? (
             <form
               onSubmit={(e) => {
@@ -1756,7 +1984,7 @@ function App() {
           <h1>{page === 0 ? '有余记账' : pages[page]}</h1>
           <span className="device-mark">本机</span>
           <div className="tools">
-            {page <= 1 && (
+            {page <= 1 && !filter.period && (
               <button className="month" onClick={() => open('month')}>
                 <CalendarDays size={18} />
                 {cnMonth(month)}
@@ -1823,7 +2051,7 @@ function App() {
                 : '账户余额不足'
               : titles[k] || (x ? '编辑' : '新增') + names[k]
           }
-          key={k + (modal.resume ? 'fund' : '')}
+          key={k + (modal.resume ? 'fund' : '') + (modal.repeat || '')}
           close={() => back()}
         >
           <div
@@ -1833,6 +2061,11 @@ function App() {
               if (error) Err('')
             }}
           >
+            {modal.repeat && msg && (
+              <div role="status" className="repeatNotice">
+                {msg} · 已保留日期和账户
+              </div>
+            )}
             {content()}
           </div>
           {guard && warning()}
@@ -1846,6 +2079,11 @@ function App() {
       {msg && (
         <div className="toast" role="status">
           {msg}
+          {undoId && !modal && (
+            <button type="button" onClick={() => undo(undoId)}>
+              撤销
+            </button>
+          )}
         </div>
       )}
     </>

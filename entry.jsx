@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
-import { id, monthly, cats, incomes, diff } from './common.js'
+import { EntryMoney } from './entry-tools.jsx'
+import { options as pickCategories } from './catalog.js'
+import { id, monthly, diff } from './common.js'
 import { preferred } from './accounts.js'
 import { allocate, terms } from './debt.js'
-import { Picker, choices, Money, Actions, Field, ChipGroup, cents } from './controls.jsx'
+import { Picker, choices, Actions, Field, ChipGroup, cents } from './controls.jsx'
 
 function availableBills(b, cat, date, exclude) {
   const periods = new Set(
@@ -21,12 +23,13 @@ function availableBills(b, cat, date, exclude) {
   return list
 }
 
-export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today, remove, term }) {
+export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today, remove, term, resume }) {
   const [identity] = useState(id)
   const old = !!x.id,
     linked = x.fixed || x.debt
   const [kind, K] = useState(x.type || type || '支出')
-  const [cat, C] = useState(x.cat || '餐饮')
+  const [math, setMath] = useState(false)
+  const [cat, C] = useState(x.cat || pickCategories(b, kind)[0]?.id || '转账')
   const [loan, L] = useState(x.debt || '')
   const [first, F] = useState(term || x.parts?.[0]?.id || '')
   const [account, A] = useState(x.account || preferred(b, kind))
@@ -77,7 +80,7 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
   }
   function change(v) {
     K(v)
-    category(v === '收入' ? incomes[0] : v === '转账' ? '转账' : cats[0])
+    category(v === '转账' ? '转账' : pickCategories(b, v)[0].id)
     if (!x.account && !old) A(preferred(b, v))
   }
   function pickLoan(key) {
@@ -90,6 +93,7 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
   }
   function submit(e) {
     e.preventDefault()
+    if (math) return
     try {
       const f = new FormData(e.currentTarget)
       const n = cents(f.get('amount'))
@@ -126,13 +130,13 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
         row.period = match.period
       } else if (bill) throw Error('所选账期已变化，请重新选择')
       const data = { ...b, t: old ? b.t.map((t) => (t.id === row.id ? row : t)) : [row, ...b.t] }
-      save(data, { row })
+      save(data, { row, again: e.nativeEvent.submitter?.name === 'again' })
     } catch (e) {
       fail(e.message)
     }
   }
   return (
-    <form className="entryForm" onSubmit={submit}>
+    <form className={math ? 'entryForm doingMath' : 'entryForm'} onSubmit={submit}>
       {!linked ? (
         <ChipGroup options={['支出', '收入', '转账']} value={kind} onChange={change} />
       ) : (
@@ -141,7 +145,7 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
           {debt ? '债务还款' : '固定支出 ' + x.period}
         </div>
       )}
-      <Money initial={x.amount} onChange={(e) => M(e.target.value)} />
+      <EntryMoney initial={x.amount} onAmount={M} open={math} setOpen={setMath} />
       <Picker
         title={transfer ? '转出账户' : '账户'}
         name="account"
@@ -170,7 +174,7 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
       )}
       {!linked && !transfer && (
         <div className="categories">
-          {(kind === '收入' ? incomes : cats).map((c) => (
+          {pickCategories(b, kind, x.cat).map(({ id: c, name, parent }) => (
             <button
               key={c}
               aria-pressed={c === cat}
@@ -178,8 +182,11 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
               type="button"
               onClick={() => category(c)}
             >
-              <Category name={c} />
-              {c}
+              <Category b={b} type={kind} name={c} />
+              <span className="catName">
+                {parent ? '· ' : ''}
+                {name}
+              </span>
             </button>
           ))}
         </div>
@@ -289,6 +296,7 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
         <Field title="备注" name="note" defaultValue={x.note || ''} required={false} placeholder="可选" />
       </div>
       <Actions
+        again={!old && !linked && !loan && !bill && !resume}
         title={old ? '保存' : '确认记账'}
         remove={old && remove}
         busy={busy}

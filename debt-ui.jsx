@@ -206,6 +206,12 @@ export function DebtEditor({ b, x = {}, save, busy, remove, today, fail, show })
 export function DebtPlan({ b, x, show, pay, today }) {
   const plan = terms(x, b.t)
   const due = plan.filter((r) => r.left)
+  const [mode, M] = useState(due.length ? '仅未付' : '全部')
+  const [year, Y] = useState('')
+  const all = mode === '仅未付' ? due : plan
+  const years = [...new Set(all.map((r) => r.date.slice(0, 4)).filter(Boolean))]
+  const shown = all.filter((r) => !year || r.date.startsWith(year))
+  let last = ''
   const left = sum(due, (r) => r.left)
   function choose(r, all = false) {
     pay({ debt: true, x, term: r.id, date: r.date, n: r.n, amount: all ? left : r.left })
@@ -225,26 +231,69 @@ export function DebtPlan({ b, x, show, pay, today }) {
           </button>
         )}
       </div>
+      {plan.length > 1 && (
+        <div className="debtFilter">
+          <ChipGroup
+            options={['仅未付', '全部']}
+            value={mode}
+            onChange={(v) => {
+              M(v)
+              Y('')
+            }}
+          />
+          {years.length > 1 && (
+            <select aria-label="还款年份" value={year} onChange={(e) => Y(e.target.value)}>
+              <option value="">所有年份</option>
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          )}
+          {!!due.length && (
+            <button
+              className="link"
+              onClick={() => {
+                M('仅未付')
+                Y('')
+                requestAnimationFrame(() =>
+                  document.querySelector('.timeline .row')?.scrollIntoView({ block: 'center' }),
+                )
+              }}
+            >
+              定位最近未付
+            </button>
+          )}
+        </div>
+      )}
       <div className="timeline">
-        {plan.map((r) => (
-          <button key={r.id} className="row" disabled={!r.left} onClick={() => choose(r)}>
-            {r.left ? (
-              <CalendarDays className="blue" size={18} />
-            ) : (
-              <CircleCheck className="green" size={18} />
-            )}
-            <div className="grow">
-              <b>{r.date ? '第 ' + r.n + ' 期 · ' + r.date : '随时还款'}</b>
-              <small className={r.left && r.date && r.date < today ? 'red' : ''}>
-                {r.left && r.date && r.date < today ? '逾期 · ' : ''}
-                {r.left ? (r.paid ? '部分还款' : '待还') : '已还清'} · 已还 {show(r.paid)} /{' '}
-                {show(r.amount)}
-              </small>
-            </div>
-            <strong>{show(r.left)}</strong>
-            {!!r.left && <ChevronRight size={16} />}
-          </button>
-        ))}
+        {shown.length === 0 && <p>全部已付清</p>}
+        {shown.map((r) => {
+          const y = r.date.slice(0, 4),
+            heading = y !== last && years.length > 1
+          last = y
+          return (
+            <React.Fragment key={r.id}>
+              {heading && <b className="yearHeading">{y} 年</b>}
+              <button key={r.id} className="row" disabled={!r.left} onClick={() => choose(r)}>
+                {r.left ? (
+                  <CalendarDays className="blue" size={18} />
+                ) : (
+                  <CircleCheck className="green" size={18} />
+                )}
+                <div className="grow">
+                  <b>{r.date ? '第 ' + r.n + ' 期 · ' + r.date : '随时还款'}</b>
+                  <small className={r.left && r.date && r.date < today ? 'red' : ''}>
+                    {r.left && r.date && r.date < today ? '逾期 · ' : ''}
+                    {r.left ? (r.paid ? '部分还款' : '待还') : '已还清'} · 已还 {show(r.paid)} /{' '}
+                    {show(r.amount)}
+                  </small>
+                </div>
+                <strong>{show(r.left)}</strong>
+                {!!r.left && <ChevronRight size={16} />}
+              </button>
+            </React.Fragment>
+          )
+        })}
       </div>
       {x.changes?.length > 0 && (
         <>

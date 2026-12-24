@@ -55,7 +55,7 @@ export function Toggle({ title, ...props }) {
     </label>
   )
 }
-export function Actions({ busy, remove, disabled = false, title = '保存' }) {
+export function Actions({ busy, remove, disabled = false, title = '保存', again = false }) {
   return (
     <div className="actions">
       <button
@@ -72,9 +72,15 @@ export function Actions({ busy, remove, disabled = false, title = '保存' }) {
           删除
         </button>
       )}
+
       <button className="primary" type="submit" disabled={busy || disabled}>
         {busy ? '保存中…' : title}
       </button>
+      {again && (
+        <button className="soft repeat" type="submit" name="again" value="1" disabled={busy || disabled}>
+          再记一笔
+        </button>
+      )}
     </div>
   )
 }

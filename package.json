@@ -1,6 +1,6 @@
 {
   "name": "youyu-pocket",
-  "version": "1.1.0",
+  "version": "1.2.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "verify": "node scripts/verify-release.mjs",
     "android": "bash android/build.sh",
     "screenshots": "node scripts/screenshots.cjs",
-    "test:mobile": "node build.mjs && node scripts/mobile-e2e.cjs"
+    "test:mobile": "node build.mjs && node scripts/mobile-e2e.cjs && node scripts/features-e2e.cjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2",

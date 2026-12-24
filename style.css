@@ -573,3 +573,137 @@ button:disabled{cursor:default}
  .stackedAccount .grow b{line-height:1.3}
  .accountList .grow small{line-height:1.35}
 }
+
+/* Flexible dashboard. DOM order also determines keyboard focus. */
+.customHome.overview>section{order:0;min-width:0}
+.customHome .quick{grid-template-columns:repeat(var(--columns),minmax(0,1fr));grid-column:1/-1}
+.customHome .quick button{border-radius:13px;gap:6px;min-height:62px}
+.customHome .quick button>span:last-child,.catName,.editCat span:not(.symbol){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.customHome .quick .openTemplates .symbol{color:var(--blue);background:var(--tint)}
+.homeEdit{grid-column:1/-1;min-height:44px;gap:7px;font-size:.9rem}
+.customHome .hero,.customHome .first{grid-column:1/-1}
+.customHome .hero{min-height:190px}
+.customHome .metrics{max-width:640px}
+.customHome .hero .total{font-weight:700}
+.customHome .forecast .split>div:last-child b{color:var(--blue)}
+.customHome .forecast,.customHome .budgetCard,.capList,.soon{box-shadow:0 4px 18px #20345504}
+.quick button:active,.pad button:active,.categories button:active{transform:scale(.96)}
+.amountBox{position:relative}
+.entryForm .amountBox input[name=amount]{padding-right:57px;font-size:1.45rem}
+.calcToggle{position:absolute;right:4px;bottom:4px;width:44px;height:44px;border-radius:10px;background:var(--tint);color:var(--blue)}
+.doingMath>:not(.amountBox),.doingMath .amountBox>label,.doingMath .calcToggle{display:none!important}
+.mathPanel{display:grid;gap:12px}
+.mathPanel .line{margin:0}
+.mathPanel output{text-align:right;font-size:1.75rem;font-weight:650;padding:13px;overflow-wrap:anywhere;color:var(--blue);background:var(--inset);border-radius:14px;max-height:115px;overflow:auto}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{height:54px;border-radius:12px;font-size:1.24rem;font-weight:600;background:var(--inset)}
+.pad button:nth-child(4n){color:var(--blue);background:var(--tint)}
+.pad button:nth-child(13){font-size:.91rem;color:var(--danger)}
+.entryForm .actions button.repeat{padding:0 4px;min-width:74px;white-space:nowrap}
+.capLine,.templateLine,.organizer .orderRow{display:flex;align-items:center;gap:6px}
+.capLine .row,.templateLine .row,.organizer label,.organizer .orderRow .editCat{flex:1;min-width:0}
+.capLine+.capLine,.templateLine+.templateLine{border-top:1px solid var(--line)}
+.capLine .line{margin:0;display:flex}
+.capLine .link,.templateLine>button:last-child{min-width:44px;height:44px}
+.capLine .track{margin-top:8px}
+.capLine b,.capLine small,.templateLine b,.templateLine small,.tags button{overflow-wrap:anywhere}
+.capList .head{margin:0}
+.periodText{margin:0 0 8px}
+.budgetCard .clickable{width:100%;display:block;position:relative}
+.clickable::after{content:"";position:absolute;inset:-12px 0}
+.loadRows,.drill{width:100%;min-height:44px;margin-top:8px}
+.caution,.onTrack{font-size:.9rem;margin:10px 0!important;border-radius:12px;padding:10px 12px}
+.caution{color:var(--danger);background:var(--warning)}
+.caution svg{vertical-align:-3px}
+.onTrack{color:var(--income);background:var(--inset)}
+.debtFilter{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
+.debtFilter .seg{flex:auto}
+.debtFilter select{width:auto;flex:1}
+.debtFilter .link{min-height:44px}
+.yearHeading{display:block;color:var(--blue);margin:12px 0 0}
+.compare{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:0 6px;margin-bottom:12px}
+.compare>*{text-align:right;padding:10px 0;border-bottom:1px solid var(--line);font-size:.9rem;overflow-wrap:anywhere}
+.compare small{text-align:left}
+.organizer .orderRow .editCat{justify-content:flex-start;gap:6px;font-size:.93rem}
+.editCat .symbol{width:30px;height:30px;flex-shrink:0}
+.organizer .editCat>svg{flex-shrink:0;color:var(--mute)}
+.organizer .toggle{margin:0}
+.organizer button:disabled{opacity:.35}
+.tags,.colors{display:flex;flex-wrap:wrap;gap:7px}
+.tags button,.icons button{border-radius:11px;min-height:44px;padding:6px 10px;border:1px solid var(--line);font-size:.9rem}
+.tags button[aria-pressed=true],.icons button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--tint)}
+.icons{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.icons button{padding:2px}
+.colors{gap:2px}
+.colors button{width:44px;height:44px;border-radius:50%}
+.colors button[aria-pressed=true]{outline:2px solid var(--blue)}
+.colors span{width:32px;height:32px;display:grid;place-items:center;color:white;border-radius:50%}
+.dialog summary{padding-block:12px;cursor:pointer;color:var(--blue)}
+.dialog details small{margin:9px 0}
+.toast{max-width:92vw;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px;width:max-content}
+.toast button{font-weight:650;color:#bcd7ff;margin:-9px 0;min-height:44px;min-width:44px}
+.row.tx{touch-action:pan-y;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+@media(min-width:806px){
+ .customHome.overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .customHome .hero{background-position:right 62%;min-height:230px}
+ .customHome .quick{padding:12px 5%;grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+ .customHome.overview .recent,.customHome.overview .trend{grid-column:1/-1}
+ .customHome.overview section:nth-last-child(2):nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:805px){
+ .customHome .hero{min-height:170px;padding:18px}
+ .customHome .quick{padding:9px 7px}
+ .customHome .quick button{font-size:.83rem}
+ .customHome .quick .symbol{width:34px;height:34px}
+ .customHome .forecast .head{margin-bottom:0}
+ .customHome .forecast .pred{min-height:30px}
+ .customHome .forecast .split b{font-size:1.12rem}
+ .customHome .budgetCard .head{margin-bottom:2px}
+ .entryForm .categories{max-height:235px;overflow:auto;padding:3px}
+ .customHome .row{min-height:60px}
+ .entryForm .actions .repeat{font-size:.89rem}
+}
+@media(max-width:370px){
+ .customHome .hero{padding:15px 12px}
+ .customHome .quick{gap:2px}
+ .organizer .orderRow{gap:0}
+ .entryForm .actions button.primary{padding:0 3px!important;font-size:.92rem}
+ .entryForm .actions .keyboardDismiss{padding-inline:3px}
+ .templateLine .row,.capLine .row{gap:6px}
+ .compare>*{font-size:.8rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pad button,.quick button{transition:transform .12s}
+ .toast{animation:noticeIn .16s ease-out}
+ @keyframes noticeIn{from{opacity:0;translate:0 5px}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+.themeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 20px}
+.themeChoices button{font-size:.82rem;flex-direction:column;gap:7px;padding:12px 2px;border:1px solid var(--line);border-radius:13px}
+.themeChoices i{width:23px;height:23px;border-radius:50%;box-shadow:0 0 0 2px white,0 0 0 3px var(--line)}
+.themeChoices button[aria-pressed=true]{font-weight:600;border-color:var(--blue);color:var(--blue);background:var(--tint)}
+.gestureHint{margin:0 0 6px;font-size:.78rem}
+html[data-accent="翡翠绿"]{--primary:#08715a;--blue:#006451;--tint:#e0f5ef;--series:#168b74;--hero-ink:#00614e}
+html[data-accent="翡翠绿"][data-theme="dark"]{--blue:#78efd0;--tint:#163f39;--series:#5de1c3}
+html[data-accent="极简黑白"]{--primary:#2b303a;--blue:#29303a;--tint:#e7ebef;--series:#323842;--hero-ink:#262c34}
+html[data-accent="极简黑白"][data-theme="dark"]{--primary:#474d59;--blue:#f5f7fa;--tint:#363c49;--series:#d0d5df}
+html[data-accent="暖杏色"]{--primary:#a04b18;--blue:#913e14;--tint:#fff0e3;--series:#bc5d20;--hero-ink:#93421c}
+html[data-accent="暖杏色"][data-theme="dark"]{--blue:#ffcfa5;--tint:#493124;--series:#ffa061}
+html[data-accent]:not([data-accent="经典蓝"]) .hero{background-color:var(--hero-ink);background-blend-mode:luminosity}
+html[data-accent]:not([data-accent="经典蓝"]) .hero::before{background:linear-gradient(0deg,var(--hero-ink),transparent 72%),linear-gradient(90deg,var(--hero-ink),transparent 100%)}
+html[data-accent]:not([data-accent="经典蓝"]) .primary:hover{background:var(--primary)}
+html[data-sign="红收绿支"] [data-flow="收入"],html[data-sign="绿收红支"] [data-flow="支出"]{color:var(--danger)}
+html[data-sign="绿收红支"] [data-flow="收入"],html[data-sign="红收绿支"] [data-flow="支出"]{color:var(--income)}
+.dialog .editCat .symbol{overflow:visible}
+.catName{display:block}
+.capLine>.row{flex:1;min-width:0}
+:root[data-theme="dark"] .symbol{filter:brightness(1.27)}
+
+.entryForm .actions .primary{order:1}
+.entryForm .actions .repeat{order:0}
+.entryForm .actions .red{order:0}
+
+html[data-accent] footer .fab{background-color:var(--primary)}
+.repeatNotice{border-radius:9px;color:var(--blue);background:var(--tint);padding:7px 12px;font-size:.84rem;margin-bottom:10px}

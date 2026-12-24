@@ -27,7 +27,7 @@ jobs:
       - name: Exercise the Android page and web app with an offline ledger
         env:
           CHROMIUM: /usr/bin/google-chrome
-        run: node scripts/mobile-e2e.cjs
+        run: node scripts/mobile-e2e.cjs && node scripts/features-e2e.cjs
       - name: Check stable distribution files
         working-directory: packages/v1.0.0
         run: sha256sum -c SHA256SUMS

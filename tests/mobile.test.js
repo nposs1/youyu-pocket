@@ -293,7 +293,7 @@ test('旧数据库只读升级，首写保留原始快照，遇到未知版本�
   const previous = { serial: 8, rev: 7, book, history: [] }
   await key('head', previous)
   const loaded = await api()
-  assert.equal(loaded.book.v, 2)
+  assert.equal(loaded.book.v, 3)
   assert.deepEqual(await key('head'), previous)
   const first = await api({ op: 'save', rev: 7, book: loaded.book })
   assert.equal(first.history[0].label, '升级前备份')
@@ -336,4 +336,25 @@ test('深浅两套表单、提示、收支状态和按钮的常用文字配色�
       assert.ok((b + 0.05) / (a + 0.05) >= 4.5, fg + ' on ' + bg)
     }
   }
+})
+
+test('模拟主账本写入中断，回滚本次快照与版本，原账仍能读取和重试', async () => {
+  reset()
+  const { IDBObjectStore } = await import('fake-indexeddb')
+  const initial = await api({ op: 'save', book: blank(), rev: 0 })
+  const put = IDBObjectStore.prototype.put
+  const next = { ...initial.book, limit: 777700 }
+  try {
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === 'head') throw new DOMException('空间不足', 'QuotaExceededError')
+      return put.call(this, value, key)
+    }
+    await assert.rejects(api({ op: 'save', book: next, rev: initial.rev }), /空间不足/)
+  } finally {
+    IDBObjectStore.prototype.put = put
+  }
+  assert.deepEqual(await api(), initial)
+  const retry = await api({ op: 'save', book: next, rev: initial.rev })
+  assert.equal(retry.book.limit, 777700)
+  assert.equal(retry.history.length, initial.history.length + 1)
 })

@@ -12,6 +12,11 @@ async function capture() {
   book.a[2].amount = 45280
   book.a[3].amount = 20000
   book.limit = 500000
+  book.caps = [
+    { cat: '餐饮', limit: 48000, levels: [30, 50, 80] },
+    { cat: '交通', limit: 20000, levels: [50, 80] },
+    { cat: '购物', limit: 90000, levels: [50, 80] },
+  ]
   book.daily = 8500
   book.pay = 25
   book.f = [{ id: 'rent', name: '房租', cat: '房租', start: '2026-06-21', amount: 200000 }]
@@ -41,7 +46,7 @@ async function capture() {
   }))
   validate(book, '2026-06-18')
   const html = require('node:fs').readFileSync('build/assets/index.html')
-  mkdirSync(process.env.SHOTS || 'docs/images/v1.1', { recursive: true })
+  mkdirSync(process.env.SHOTS || 'docs/images/v1.2', { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined })
   try {
     const page = await browser.newPage({
@@ -80,7 +85,7 @@ async function capture() {
       await page.evaluate(() => document.fonts.ready)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
       await page.screenshot({
-        path: (process.env.SHOTS || 'docs/images/v1.1') + '/' + name + '.png',
+        path: (process.env.SHOTS || 'docs/images/v1.2') + '/' + name + '.png',
         animations: 'disabled',
         caret: 'hide',
       })
@@ -88,6 +93,8 @@ async function capture() {
     await shot('home')
     await page.locator('footer').getByText('预算').click()
     await shot('budget')
+    await page.locator('.capList').scrollIntoViewIfNeeded()
+    await shot('caps')
     await page.locator('footer').getByText('目标').click()
     await page.locator('.cards').waitFor()
     await shot('goals')
@@ -100,7 +107,7 @@ async function capture() {
     await page.locator('html[data-theme=dark] dialog').waitFor()
     await shot('entry')
     assert.deepEqual(errors, [])
-    console.log('Verified four mobile views with a synthetic ledger.')
+    console.log('Verified five mobile views with a synthetic ledger.')
   } finally {
     await browser.close()
   }
