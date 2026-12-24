@@ -70,7 +70,8 @@ export function schedule(b, today = day()) {
   const pending = due.filter((x) => x.date < next),
     fixed = sum(pending),
     saved = sum(b.g, (x) => x.saved)
-  const variable = b.t.filter((t) => t.type === '支出' && !t.fixed && !t.debt && t.date > shift(today, -30))
+  const cutoff = shift(today, -30)
+  const variable = b.t.filter((t) => t.type === '支出' && !t.fixed && !t.debt && t.date > cutoff)
   const avg = b.daily || Math.round(sum(variable) / 30)
   const living = avg * (days - 1) + Math.max(0, avg - sum(variable.filter((t) => t.date === today)))
   const available = liquid - saved - fixed
