@@ -29,9 +29,13 @@ npm run verify
 | release/Youyu.scriptable | 可以导入 Scriptable 的封装文件 |
 | release/Youyu.js | 可复制到 Scriptable 的完整脚本 |
 
-`npm run verify` 面向发布版本，比较仓库中 v1.0.0 的文件清单、网页 ZIP、安卓内置页面与 Scriptable 两种输出。修改前端后出现差异很正常，开发时先跑 npm test。GitHub 下载的发布包与本机构建的输出位于不同目录，不会互相覆盖。
+`npm run verify` 面向发布版本，按 package.json 的版本比较仓库中对应文件清单、网页 ZIP、安卓内置页面与 Scriptable 两种输出。修改前端后出现差异很正常，开发时先跑 npm test。GitHub 下载的发布包与本机构建的输出位于不同目录，不会互相覆盖。
 
 iPhone 使用 Scriptable 提供的 WebView、文件系统和文档选择器。这个项目不含 Xcode 原生工程，构建不会生成 IPA。脚本本身不需要开发者证书。
+
+测试分支不保存未发布的安装包。验证独立目录内的测试包时，先运行 `npm run build`，再运行 `npm run verify -- --dir=/path/to/candidate`。设置好下文的环境变量并完成安卓构建后，可追加 `--android` 核对签名、应用 ID、版本、权限及文件内容。目录需包含四个安装文件和 SHA256SUMS。
+
+执行 `npx playwright install chromium` 后可运行 `npm run test:mobile`。已有 Chromium 可直接运行 `CHROMIUM=/usr/bin/chromium npm run test:mobile`。生成的模拟截图位于 build/qa。
 
 ## 3. 准备 Android 工具
 

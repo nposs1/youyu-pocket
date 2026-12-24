@@ -18,7 +18,7 @@ npm start
 ```
 
 3. 打开 [本机站点](http://127.0.0.1:4170/)。开发时使用独立的测试浏览器配置文件。若看到缓存中的旧页面，关闭同源所有窗口再重新打开。修改源码后重新启动预览。
-4. 为修改补充测试。计算与数据校验放在 tests/ledger.test.js，界面、存储和宿主集成测试放在 tests/mobile.test.js。提交前再次运行 npm test 和 git diff --check。
+4. 为修改补充测试。计算与数据校验放在 tests/ledger.test.js 或 tests/v11.test.js，界面、存储和宿主集成测试放在 tests/mobile.test.js。提交前再次运行 npm test、npm run test:mobile 和 git diff --check。
 
 ### 建议的回归场景
 
@@ -30,15 +30,15 @@ npm start
 
 ## 复现首页截图
 
-截图脚本只读取已有版本的 APK，并在新的浏览器上下文里创建虚构账目。需要 unzip、Chromium 和可显示中文的字体，例如 Noto Sans CJK。Playwright 是可选的文档工具，使用下列命令临时安装。
+截图脚本读取构建的安卓内置页面，并在新的浏览器上下文里创建虚构账目。需要 unzip、Chromium 和可显示中文的字体，例如 Noto Sans CJK。Playwright 随开发依赖安装。
 
 ```sh
-npm install --no-save --package-lock=false playwright
+npm run build
 npx playwright install chromium
 npm run screenshots
 ```
 
-已安装 Chromium 时也可跳过浏览器下载，用 `CHROMIUM=/usr/bin/chromium npm run screenshots` 指定路径。输出会更新 docs/images 中的三张 PNG。不同操作系统和字体会影响渲染。
+已安装 Chromium 时也可跳过浏览器下载，用 `CHROMIUM=/usr/bin/chromium npm run screenshots` 指定路径。输出会更新 docs/images/v1.1 中的四张 PNG。不同操作系统和字体会影响渲染。
 
 ## 提交 Pull Request
 
