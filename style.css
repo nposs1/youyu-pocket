@@ -396,3 +396,180 @@ header .tools{margin-left:auto}
 @media(max-width:355px){.first .actions button{padding-inline:10px}.first .actions{gap:7px}}
 @media(min-width:806px){.quick{grid-column:1/-1;order:-1}.first{grid-column:1/-1}}
 
+
+/* Mobile ledger, accounts, allocation and reminders */
+body,button,input,select { font-variant-numeric:tabular-nums }
+.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+header .back,.more{width:44px;height:44px;flex-shrink:0}
+header .back{margin-right:-8px}
+.more{border-radius:13px;background:var(--surface);border:1px solid var(--line)}
+.overview>.budgetCard,.overview>.forecast,.assetSummary,.accountList{min-width:0}
+.hero .asset button{width:44px;height:44px}
+.hero .asset{height:28px}
+.assetSummary .head,.budgetCard .head,.forecast .head,.soon .head,.recent .head{margin-bottom:6px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.split>div+div{border-left:1px solid var(--line);padding-left:16px}
+.split b,.summaryBox b,.budgetNote,.entryTitle,.dialog small,.dialog p,.dialog b{overflow-wrap:anywhere}
+.split b{display:block;font-size:1.06rem;margin-top:2px}
+.split small,.forecast .line,.budget .line small{font-size:.85rem}
+.forecast .line{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.forecast .big{border:0;margin:0 0 13px;padding-bottom:0}
+.forecast .pred{min-height:29px;font-size:.9rem}
+.forecast .split{margin-top:auto}
+.budgetCard .budget{border:none;padding:0;margin:0}
+.budgetCard .line:first-child{margin-top:0;align-items:baseline}
+.budgetCard .line:first-child span{max-width:80%;overflow-wrap:anywhere}
+.budgetCard .line:first-child span b{color:var(--ink);font-size:1.55rem;margin-left:4px}
+.budgetCard.compact .line:first-child span b{font-size:1.23rem}
+.budgetCard .line:first-child .red b,.budgetCard .line:first-child span.red{color:var(--danger)}
+.budgetCard .track{margin:15px 0 10px;height:9px}
+.budgetNote,.hintBox,.summaryBox{border-radius:15px;padding:14px;background:var(--inset);min-width:0}
+.summaryBox .big{margin:4px 0}
+.hintBox,.summaryBox{display:grid;gap:8px}
+.hintBox .line,.summaryBox .line{margin:0}
+.budgetNote{margin:18px 0 12px;display:flex;align-items:center;gap:8px;background:var(--tint);color:var(--blue);font-size:.91rem}
+.shortcuts{margin:5px 0 10px}
+.assetSummary .actions{margin-top:18px}
+.assetSummary .actions button{flex:1;min-height:44px;padding-inline:6px;font-size:.94rem}
+.accountList .head select{max-width:128px;font-size:.9rem;background-color:var(--inset);border:0}
+.accountList .row{gap:10px;min-height:74px}
+.accountList .head small{font-weight:500}
+.accountList strong{max-width:48%}
+.accountList .symbol,.kind0{background:var(--tint);color:var(--blue)}
+.accountList .kind1{color:#9f45cc;background:#b682f522}
+.accountList .kind2{color:var(--income);background:#4ab49e21}
+.accountList .kind3{color:#d56a24;background:#ea923622}
+.accountList .row>svg,.timeline .row>svg{color:var(--mute);flex-shrink:0}
+.dialogContent>.primary{width:100%;margin-top:12px}
+.dialogContent>.link{min-height:46px}
+.guard{display:grid;gap:12px}
+.guard p{margin:0;color:var(--ink)}
+.guard .link{min-height:44px}
+.guard .actions{margin-top:0}
+.toolgrid,.menulist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.toolgrid{margin-top:16px}
+.menulist button,.toolgrid button{justify-content:flex-start;font-size:.94rem;min-height:58px;margin:0;gap:10px;border-radius:14px;background:var(--hover);padding:8px 12px}
+.menulist button svg,.toolgrid button svg{color:var(--blue);width:21px;height:21px}
+.orderRow,.toggle,.customPct,.thresholds button b{display:flex;align-items:center;gap:8px}
+.orderRow{border-bottom:1px solid var(--line);min-height:49px}
+.orderRow button,.termEdit button,.dialog>.head>button,.cards button[aria-label=编辑]{width:44px;height:44px}
+.orderRow .grip{touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;color:var(--mute)}
+.orderRow.dragging{background:var(--tint);box-shadow:0 3px 10px #243eb522;border-radius:12px}
+button:disabled{cursor:default}
+.toggle{min-height:44px;cursor:pointer;color:var(--ink)}
+.toggle input{width:21px;height:21px;flex:none;accent-color:var(--primary)}
+.termEdit{display:grid;grid-template-columns:22px minmax(0,1.56fr) minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:9px}
+.termEdit span{font-size:.83rem;color:var(--mute)}
+.termEdit input{padding:6px 4px}
+.termEdit input[readonly]{background:var(--inset);color:var(--mute)}
+.timeline{margin-top:8px}
+.timeline .row:disabled{opacity:1;color:var(--mute)}
+.thresholds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.thresholds button{flex-direction:column;gap:0;min-height:62px;min-width:0;border-radius:13px;border:1px solid var(--line);padding:6px}
+.thresholds button[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+.thresholds small{font-size:.8rem;max-width:100%}
+.customPct .soft{flex-shrink:0}
+.entryForm label:has(>input[name=amount]){color:var(--blue)}
+.entryForm input[name=amount]{border:1px solid var(--line);background:var(--inset);font-size:1.5rem;min-height:52px;font-weight:600}
+.entryTitle{font-weight:600;color:var(--blue)}
+.dialog form .seg button{padding-inline:4px;min-height:44px}
+.dialog .actions .primary{min-width:80px;padding:0 10px}
+.dialogContent form{gap:13px}
+.dialog label{font-weight:500}
+.dialog .categories button{gap:2px;padding:5px 0}
+.dialog .categories .symbol{height:30px;width:30px}
+@media (min-width:806px){
+ .overview .hero{order:-3}
+ .overview .forecast{order:-2}
+ .overview .quick,.overview .first{order:-1}
+ .overview .budgetCard{order:0}
+ .overview .trend,.overview .ring{order:2}
+ .overview .recent:last-of-type,.overview:not(:has(.soon)) .recent{order:0}
+ .overview:has(.soon) .recent{grid-column:1/-1}
+ .budgetCard.compact{display:flex;flex-direction:column;justify-content:center}
+}
+@media (max-width:1000px){
+ .month,.bell,.more,.soft,.badge,.quiet,.link{min-height:44px}
+ .bell,.tools .bell{min-width:44px}
+ header .device-mark{display:none}
+ footer{box-shadow:0 -4px 26px #15244207;padding-top:8px}
+ footer .fab{border-radius:18px;box-shadow:0 5px 15px #245bf230}
+ .dialog>.head{margin-bottom:9px;min-height:44px}
+ .dialog .actions{margin-top:2px}
+ .dialog .dialogContent .actions{flex-wrap:nowrap}
+}
+@media (max-width:805px){
+ .overview>.budgetCard{order:-2}
+ .overview>.soon{order:-3}
+ .overview>.recent{order:-1}
+ .overview>.forecast .line{display:none}
+ .quick{padding:8px}
+ .hero .total{margin-bottom:15px}
+ .overview .hero{min-height:176px}
+ .overview .budgetCard .head{margin-bottom:0}
+ .overview .budgetCard .track{margin:8px 0 4px}
+ .overview .forecast,.overview .budgetCard,.overview .recent,.overview .soon{padding-block:10px 14px}
+ .overview .forecast .head{margin-bottom:0}
+ .overview .budgetCard .line{margin-top:5px}
+ .overview .forecast .big{margin-bottom:9px}
+ .overview .row.tx{min-height:56px}
+ .tools{gap:6px}
+}
+@media (max-width:570px){
+ header h1{font-size:1.18rem}
+ main{padding-top:max(10px,env(safe-area-inset-top))}
+ :root{--gap:12px}
+ .dialog .head h2{font-size:1.15rem}
+ dialog[data-mobile]{width:100vw;max-width:none;top:calc(var(--visible-center) + var(--visible-height) / 2 + 8px);transform:translateY(-100%);border-radius:24px 24px 0 0;max-height:var(--visible-height);overscroll-behavior:contain}
+ dialog[data-mobile] .dialog{box-sizing:border-box;width:100%;padding:10px 17px max(12px,env(safe-area-inset-bottom));max-height:none;overflow:visible}
+ .dialog:before{content:"";display:block;width:36px;height:4px;margin:0 auto 4px;background:var(--line);border-radius:6px}
+ .dialog .entryForm{gap:10px}
+ .dialog .entryForm label{gap:4px}
+ .dialog .entryForm .categories{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dialog .entryForm .categories button{font-size:.8rem}
+ dialog[data-mobile] form .actions{bottom:-1px;padding-bottom:6px;margin:0}
+ .dialog .pair input[type=date],.termEdit input[type=date]{appearance:none;max-width:100%;min-width:0;text-align:left}
+ .hero{border-radius:20px}
+ .tools .month{padding-inline:8px}
+ .tools .bell,.tools .more{background:none;border:none}
+}
+@media (max-width:370px){
+ .tools,.dialog .seg,.dialog .actions,.shortcuts{gap:3px}
+ .tools .month{gap:2px;font-size:.775rem;padding-inline:4px}
+ .tools .month svg{display:none}
+ .tools .more,.tools .bell{width:44px;min-width:44px}
+ header h1{font-size:1.02rem}
+ .dialog form .seg button{font-size:.84rem}
+ .toolgrid button,.menulist button{gap:5px;font-size:.86rem;padding:5px}
+ .termEdit{grid-template-columns:16px minmax(0,1.8fr) minmax(0,1fr) 38px;gap:4px}
+ .termEdit input{font-size:.875rem}
+ .assetSummary .actions{gap:5px}
+ .assetSummary .actions button{font-size:.83rem}
+ .entryForm .pair>label{flex-basis:105px}
+ .dialog .entryForm .categories{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+
+.hero::before { background:linear-gradient(0deg,#0d2586ed 0%,#102f99b8 30%,transparent 55%),linear-gradient(90deg,#1c48d3b5,transparent 75%) }
+.metrics span,.asset{color:#fff}
+.hintBox button,.entryForm>.soft{height:auto;overflow-wrap:anywhere;padding:8px}
+.timeline .row .grow,.orderRow .grow,.accountList .grow{min-width:0;overflow-wrap:anywhere}
+.assetSummary .big,.summaryBox .big,.forecast .big{overflow-wrap:anywhere}
+.dialog .orderRow button{flex-shrink:0}
+.guard .primary{min-height:44px;height:auto;padding-block:8px}
+
+.orderRow .grow,.accountList .grow b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.orderRow .grow{line-height:1.3}
+@media (max-width:570px){
+ .wideAmounts>.big{font-size:clamp(1rem,6.5vw,1.9rem)}
+ .wideAmounts .split{grid-template-columns:1fr;gap:6px}
+ .wideAmounts .split>div{border:0;padding-left:0;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+ .wideAmounts .split b{font-size:.92rem}
+ .accountList .stackedAccount{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:4px 10px}
+ .stackedAccount .symbol,.accountList .stackedAccount>svg{grid-row:1/3}
+ .stackedAccount>svg{grid-column:3}
+ .accountList .stackedAccount strong{grid-column:2;text-align:left;max-width:100%}
+ .stackedAccount .grow b{line-height:1.3}
+ .accountList .grow small{line-height:1.35}
+}

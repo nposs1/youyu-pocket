@@ -24,7 +24,11 @@ jobs:
         run: npm ci
       - name: Build web and Scriptable and run tests
         run: npm test
-      - name: Check distribution files
+      - name: Exercise the Android page and web app with an offline ledger
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: node scripts/mobile-e2e.cjs
+      - name: Check stable distribution files
         working-directory: packages/v1.0.0
         run: sha256sum -c SHA256SUMS
       - uses: actions/setup-java@v5
@@ -43,5 +47,5 @@ jobs:
       - name: Build unsigned Android package
         run: npm run android
       - name: Compare release build with published artifacts
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         run: node scripts/verify-release.mjs --android

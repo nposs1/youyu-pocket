@@ -112,7 +112,7 @@ public final class MainActivity extends Activity {
             return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         }
         @JavascriptInterface public void exportBackup(String text){
-            if(text==null||text.length()>1800000||!text.startsWith("{"))return;
+            if(text==null||text.length()>3600000||!text.startsWith("{"))return;
             runOnUiThread(()->{
                 if(pendingExport!=null||isFinishing())return;
                 pendingExport=text;
