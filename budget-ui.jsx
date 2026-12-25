@@ -73,7 +73,7 @@ export function BudgetSettings({ b, save, busy, show, fail, today, cap, category
         <b>提醒比例</b>
         <small>点击切换，可多选。全部取消或预算为零时不提醒。</small>
       </div>
-      <div className="thresholds">
+      <div className={show(limit).length > 10 ? 'thresholds wideLimits' : 'thresholds'}>
         {[...new Set([30, 50, 60, 80, 90, 100, ...levels])]
           .sort((a, b) => a - b)
           .map((n) => (
@@ -166,7 +166,7 @@ export function BudgetCard({ b, today, show, open, go, compact = false }) {
         </small>
       )}
       {b.limit > 0 ? (
-        <div className="budget">
+        <div className={show(Math.abs(remaining)).length > 10 ? 'budget wideBudget' : 'budget'}>
           <div className="line">
             <span className={over ? 'red' : ''}>
               {over ? '已超支' : '剩余'} <b>{show(Math.abs(remaining))}</b>
@@ -225,7 +225,11 @@ export function BudgetCard({ b, today, show, open, go, compact = false }) {
 }
 export function Forecast({ b, today, s, show, open }) {
   return (
-    <section className="forecast">
+    <section
+      className={
+        [s.left, s.available, s.per].some((n) => show(n).length > 10) ? 'forecast wideAmounts' : 'forecast'
+      }
+    >
       <div className="head">
         <h2>发薪前预测</h2>
         <button className="badge" onClick={() => open('settings')}>

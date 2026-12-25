@@ -5,6 +5,7 @@ import { category, nameOf, options as optionsFor, glyphs, members } from './cata
 import { recycle, recoverItem } from './recovery.js'
 import { Bin, RestorePreview } from './recovery-ui.jsx'
 import { PawPrint, Coffee, Plane, Tags, Bookmark, PanelsTopLeft, History } from 'lucide-react'
+import { dateTicks, progressPercent } from './display.js'
 import { bindViewport } from './viewport.js'
 import { api, originalBook, android } from './store.js'
 import { Install, download, installApp } from './install.jsx'
@@ -208,6 +209,29 @@ function Progress({ v, color }) {
     </div>
   )
 }
+function PlanProgress({ debt, value, total, show }) {
+  const label = debt ? '还款进度' : '存钱进度'
+  const percent = progressPercent(value, total)
+  return (
+    <div className="planProgress">
+      <div className="planPair">
+        <span>{label}</span>
+        <b className={percent === 100 ? 'green' : 'blue'}>{percent}%</b>
+      </div>
+      <div role="progressbar" aria-label={label} aria-valuenow={percent}>
+        <Progress v={(value * 100) / total} color={percent === 100 ? 'var(--income)' : undefined} />
+      </div>
+      <div className="planPair planAmounts">
+        <span>
+          {debt ? '已还' : '已存'} <b>{show(value)}</b>
+        </span>
+        <span>
+          {debt ? '总额' : '目标'} <b>{show(total)}</b>
+        </span>
+      </div>
+    </div>
+  )
+}
 function Empty({ text = '暂无记录' }) {
   return (
     <div className="empty">
@@ -265,10 +289,34 @@ function Dialog({ children, title, close }) {
   )
 }
 function Chart({ end, list, hide }) {
+  const plot = useRef(null)
   let [range, set] = state('近7天'),
     [tip, hover] = state(-1)
   const n = range === '近7天' ? 7 : 30,
     days = Array.from({ length: n }, (_, i) => shift(end, i - n + 1))
+  useLayoutEffect(() => {
+    const area = plot.current
+    const labels = [...area.querySelectorAll('.xlabel')]
+    const axis = [...area.querySelectorAll('.gridLine span')]
+    const measure = () => {
+      const gutter = Math.max(...axis.map((e) => e.offsetWidth)) + 14
+      area.style.marginLeft = Math.max(36, gutter) + 'px'
+      const width = area.clientWidth
+      // Update before the resize frame paints. The first date is always visible.
+      const pixels = Math.ceil(labels[0].getBoundingClientRect().width)
+      const ticks = new Set(dateTicks(n, width, pixels))
+      labels.forEach((el, i) => {
+        el.hidden = !ticks.has(i)
+      })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(area)
+    observer.observe(labels[0])
+    for (const e of axis) observer.observe(e)
+    return () => observer.disconnect()
+  }, [n, end])
   const data = React.useMemo(() => {
     const sums = new Map()
     for (const t of list) {
@@ -328,6 +376,7 @@ function Chart({ end, list, hide }) {
       </div>
       <div
         className="plot"
+        ref={plot}
         onPointerLeave={() => hover(-1)}
         onPointerMove={(e) => {
           let r = e.currentTarget.getBoundingClientRect()
@@ -383,16 +432,16 @@ function Chart({ end, list, hide }) {
               ),
           ),
         )}
-        {days.map(
-          (d, i) =>
-            (n === 7 || [0, 6, 12, 18, 24, 29].includes(i)) && (
-              <span className="xlabel" key={d} style={{ left: x(i) / 5.5 + '%' }}>
-                {d.slice(5).replace('-', '/')}
-              </span>
-            ),
-        )}
+        {days.map((d, i) => (
+          <span className="xlabel" key={d} style={{ left: x(i) / 5.5 + '%' }}>
+            {d.slice(5).replace('-', '/')}
+          </span>
+        ))}
         {days[tip] && (
-          <div className="tip" style={{ left: 'clamp(50px,' + x(tip) / 5.5 + '%, calc(100% - 64px))' }}>
+          <div
+            className="tip"
+            style={{ left: x(tip) / 5.5 + '%', transform: 'translateX(-' + x(tip) / 5.5 + '%)' }}
+          >
             {mm(days[tip])}
             <br />
             收入 {hide ? '***' : cash(Math.round(data[0][tip] * 100))}
@@ -436,7 +485,7 @@ function Ring({ list, show, more, month, b }) {
           查看全部 <ChevronRight size={16} />
         </button>
       </div>
-      <div className={'donutZone' + (show(total).length > 11 ? ' largeSum' : '')}>
+      <div className={'donutZone' + (show(total).length > 9 ? ' largeSum' : '')}>
         {total ? (
           <>
             <button
@@ -890,7 +939,11 @@ function App() {
       item,
     })
   for (let g of b.g.filter((g) => g.end <= today && g.saved < g.amount))
-    alerts.push({ title: g.name, text: '目标到期，还差 ' + show(g.amount - g.saved), click: () => go(5) })
+    alerts.push({
+      title: g.name,
+      text: '目标到期，还差 ' + show(g.amount - g.saved),
+      click: () => go(5),
+    })
   function pay(item) {
     const bill = item.x
     let account = bill.payer || preferred(b, bill.credit ? '转账' : '支出')
@@ -948,7 +1001,7 @@ function App() {
     const { account, amount, type, cat, to, note } = t
     open('t', { x: { account, amount, type, cat, to, note, date: today } })
   }
-  function rows(data) {
+  function rows(data, emptyText = '暂无流水，点击「记一笔」添加') {
     return data.length ? (
       data.map((t) => (
         <TxButton
@@ -986,13 +1039,13 @@ function App() {
         </TxButton>
       ))
     ) : (
-      <Empty text="暂无流水，点击「记一笔」添加" />
+      <Empty text={emptyText} />
     )
   }
   function reminders(n) {
     return alerts.length ? (
       alerts.slice(0, n).map((a, i) => (
-        <button key={i} className="row" onClick={a.click}>
+        <button key={i} className="row alertRow" onClick={a.click}>
           <SymbolBox
             icon={
               a.item
@@ -1020,13 +1073,13 @@ function App() {
   const shared = { b, s, Category, today, show, open, go, save, busy, fail: Err }
   function dueList(items) {
     return items.map((q) => (
-      <button key={q.x.id + (q.term || q.date)} className="row" onClick={() => pay(q)}>
+      <button key={q.x.id + (q.term || q.date)} className="row dueRow" onClick={() => pay(q)}>
         <Category b={b} name={q.x.cat || '还款'} />
         <div className="grow">
           <b>{q.x.name}</b>
           <small className={q.date < today ? 'red' : ''}>
             {q.date < today ? '已逾期 · ' : ''}
-            {q.date}
+            <time>{q.date}</time>
             {q.n ? ' · 第 ' + q.n + ' 期' : ''}
           </small>
         </div>
@@ -1278,8 +1331,9 @@ function App() {
           </button>
         </div>
         <div className="summary">
-          共 {data.length} 笔　收入 {show(sum(data.filter((t) => t.type === '收入')))}　支出{' '}
-          {show(sum(data.filter((t) => t.type === '支出')))}
+          <span>共 {data.length} 笔</span>
+          <span>收入 {show(sum(data.filter((t) => t.type === '收入')))}</span>
+          <span>支出 {show(sum(data.filter((t) => t.type === '支出')))}</span>
         </div>
         {data.length > 0 && <small className="gestureHint">左滑管理流水，长按可复制普通收支或转账</small>}
         {rows(data.slice(0, maxRows))}
@@ -1296,14 +1350,11 @@ function App() {
   function plans() {
     let k = ['', '', '', 'f', 'd', 'g'][page],
       title = names[k]
-    let descriptions = {
-      d:
-        '剩余待还 ' +
-        show(sum(b.d, (d) => d.amount - paid(b, d))) +
-        '　总额含利息，灵活还款不预留未来金额。',
-      g: '已预留 ' + show(s.saved) + '　存入目标后会减少可用预算，账户总余额保持不变。',
-      f: '每月合计 ' + show(sum(b.f)) + '　确认支付后才会记入实际支出。',
-    }
+    const [summary, amount, note] = {
+      d: ['剩余待还', sum(b.d, (d) => d.amount - paid(b, d)), '总额含利息。灵活还款不预留未来金额。'],
+      g: ['已预留', s.saved, '存入目标后，可用预算会减少，账户总余额保持不变。'],
+      f: ['每月合计', sum(b.f), '确认支付后才会记入实际支出。'],
+    }[k]
     return (
       <>
         <section>
@@ -1311,7 +1362,11 @@ function App() {
             <h2>{title}管理</h2>
             {add(k, '新增' + title)}
           </div>
-          <p>{descriptions[k]}</p>
+          <div className="planPair">
+            <span>{summary}</span>
+            <b>{show(amount)}</b>
+          </div>
+          <small className="planNote">{note}</small>
         </section>
         <div className="cards">
           {b[k].map((x) => {
@@ -1328,36 +1383,40 @@ function App() {
                     <Pencil size={18} />
                   </button>
                 </div>
-                <strong className="big">{show(k === 'd' ? x.amount - p : k === 'g' ? p : x.amount)}</strong>
+                <small>{k === 'd' ? '剩余待还' : k === 'g' ? '还需存入' : '每月支出'}</small>
+                <strong className={show(x.amount - p).length > 10 ? 'big wideValue' : 'big'}>
+                  {show(x.amount - p)}
+                </strong>
                 {(k === 'g' || k === 'd') && (
-                  <>
-                    <Progress v={(p / x.amount) * 100} />
-                    <p>
-                      {k === 'd' ? '已还' : '已存'} {show(p)} / {show(x.amount)}　
-                      {Math.floor((p / x.amount) * 100)}%
-                    </p>
-                  </>
+                  <PlanProgress debt={k === 'd'} value={p} total={x.amount} show={show} />
                 )}
 
                 {k === 'g' && (
                   <>
-                    <p>
-                      目标日期 {x.end} ·{' '}
-                      {p === x.amount
-                        ? '已达成'
-                        : today >= x.end
-                          ? '已到期'
-                          : '每天需存 ' + show(Math.ceil((x.amount - p) / diff(x.end, today)))}
-                    </p>
+                    <div className="planPair">
+                      <span>目标日期</span>
+                      <time>{x.end}</time>
+                    </div>
+                    {p === x.amount || today >= x.end ? (
+                      <small className={p === x.amount ? 'green' : 'red'}>
+                        {p === x.amount ? '已达成' : '已到期'}
+                      </small>
+                    ) : (
+                      <div className="planPair">
+                        <span>每天需存</span>
+                        <b>{show(Math.ceil((x.amount - p) / diff(x.end, today)))}</b>
+                      </div>
+                    )}
                     <button className="soft" onClick={() => open('deposit', { x })}>
                       存入或取出
                     </button>
                   </>
                 )}
                 {due && (
-                  <p className={due.date < today ? 'red' : ''}>
-                    {due.date < today ? '已逾期' : '下次应付'} {due.date} · {show(due.amount)}
-                  </p>
+                  <div className={due.date < today ? 'planPair red' : 'planPair'}>
+                    <span>{due.date < today ? '已逾期' : '下次应付'}</span>
+                    <time>{due.date}</time>
+                  </div>
                 )}
                 {k === 'f' && due && (
                   <button className="soft" onClick={() => pay(due)}>
@@ -1366,10 +1425,22 @@ function App() {
                 )}
                 {k === 'd' && (
                   <>
-                    <small>
-                      {x.mode || '固定月供'}
-                      {x.credit ? ' · ' + acc(x.credit) : ''}
-                    </small>
+                    {due && (
+                      <div className="planPair">
+                        <span>应付金额</span>
+                        <b>{show(due.amount)}</b>
+                      </div>
+                    )}
+                    <div className="planPair">
+                      <span>还款方式</span>
+                      <span>{x.mode || '固定月供'}</span>
+                    </div>
+                    {x.credit && (
+                      <div className="planPair">
+                        <span>关联账户</span>
+                        <span>{acc(x.credit)}</span>
+                      </div>
+                    )}
                     {p < x.amount ? (
                       <button
                         className="soft"
@@ -1397,7 +1468,10 @@ function App() {
         {(k === 'd' || k === 'f') && (
           <section>
             <h2>支付记录</h2>
-            {rows(list.filter((t) => (k === 'd' ? t.debt : t.fixed)))}
+            {rows(
+              list.filter((t) => (k === 'd' ? t.debt : t.fixed)),
+              k === 'd' ? '记录还款后，可在这里查看还款流水' : '确认支付后，可在这里查看支付流水',
+            )}
           </section>
         )}
       </>

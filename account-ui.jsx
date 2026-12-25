@@ -118,7 +118,7 @@ export function AccountView({ b, x, show, open, go }) {
     <>
       <div className="summaryBox">
         <small>{x.name} · 当前余额</small>
-        <strong className="big">{show(value)}</strong>
+        <strong className={show(value).length > 10 ? 'big wideValue' : 'big'}>{show(value)}</strong>
         {value < 0 && (
           <small className="red">
             {canOverdraw(x) ? '已透支，待偿' : '余额不足，差额'} {show(-value)}

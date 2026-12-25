@@ -402,6 +402,7 @@ async function run(browser) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined })
   try {
     await run(browser)
+    await require('./display-e2e.cjs')(browser, phone)
   } finally {
     await browser.close()
   }
