@@ -573,3 +573,90 @@ button:disabled{cursor:default}
  .stackedAccount .grow b{line-height:1.3}
  .accountList .grow small{line-height:1.35}
 }
+
+/* Financial values wrap as fields. Keep dates and percentages intact. */
+time,.termDate>span,.planPair b,.planPair>span:first-child,.timeline small span{white-space:nowrap}
+.planPair,.termDate{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px}
+.planPair{justify-content:space-between;margin-top:7px;font-size:.91rem;overflow-wrap:anywhere}
+.planPair:not(.red)>span:first-child,.planAmounts>span{color:var(--mute)}
+.planPair>b,.planPair>time,.planPair>span+span{margin-left:auto;text-align:right}
+.planAmounts b{color:var(--ink);font-weight:600}
+.planAmounts>span{display:flex;align-items:baseline;gap:.35em}
+.planNote{margin-top:6px;line-height:1.65}
+.summary{display:flex;flex-wrap:wrap;gap:3px 1em}
+.summary span{max-width:100%;overflow-wrap:anywhere}
+.planProgress{padding-bottom:14px;margin-bottom:13px;border-bottom:1px solid var(--line)}
+.planProgress .track{margin:8px 0 10px}
+.cards .head{flex-wrap:nowrap}
+.cards .head h2{min-width:0}
+.cards .head button,.dialog>.head button{flex-shrink:0}
+.cards .big{margin:1px 0 12px}
+.cards .planPair+small{margin-top:8px}
+.cards .schedule{margin:10px 0 0 16px;min-height:44px}
+.cards .soft{min-height:44px}
+.rank button>span{width:auto;min-width:4.7ch;flex:none}
+.rank,.rank button,.rank b,.donutZone,.dialog .line,.dialog .line>*{min-width:0}
+.rank button{flex-wrap:wrap;row-gap:2px}
+.rank b,.largeSum .rank b{white-space:nowrap}
+.largeSum .donut{flex-direction:column;width:100%}
+.largeSum .donut svg{width:min(165px,75%)}
+.largeSum .donut div{position:static;max-width:100%}
+.budgetCard .wideBudget .line:first-child span b{font-size:min(1.35rem,6vw);margin-left:0}
+.thresholds{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6rem),1fr))}
+.thresholds.wideLimits{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.dialog .alertRow{flex-wrap:wrap;row-gap:4px}
+.dialog .alertRow .grow{flex-basis:7em}
+.dialog .alertRow>b{max-width:100%;margin-left:auto}
+.hero:before,.hero:has(.longAmounts):before{background:linear-gradient(0deg,#0b2677da,transparent 78%),linear-gradient(90deg,#163ca6ce,#142d774a)}
+.hero button:hover{color:white}
+.split>div+div{border:0;padding-left:0}
+.plot{margin-bottom:max(27px,1.9rem)}
+.tip{width:max-content;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.toast{width:max-content;max-width:calc(100vw - 28px);white-space:normal;overflow-wrap:anywhere}
+.timeline .row,.row.dueRow,.row.tx,.metrics.longAmounts button,.line,.budget .line>span,.head{flex-wrap:wrap}
+.timeline .row,.row.dueRow,.row.tx,.line,.head{row-gap:5px}
+.timeline .row .grow,.row.dueRow .grow{flex:1 1 9em}
+.timeline .row strong,.row.dueRow strong,.row.tx strong,.line>b{max-width:100%;margin-left:auto}
+.timeline .row .grow,.row.dueRow .grow,.row.tx .grow{max-width:100%}
+.row.tx .grow{flex-basis:6em}
+.row>.desktop{overflow-wrap:anywhere}
+.budget .line>span{display:flex;align-items:baseline;gap:3px}
+.budgetCard .budget .line:first-child>span{max-width:100%}
+.budgetCard .budget .line:first-child>b{flex-shrink:0}
+.budgetCard .line small,.line b,.split b{max-width:100%}
+.split{grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
+.wideAmounts .split{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.dialog .dialogContent .actions,.entryForm>.soft,.hintBox button{flex-wrap:wrap}
+.dialog .pair>label{flex-basis:8.3rem}
+.seg,.tools{min-width:0;flex-wrap:wrap}
+.dialog .seg button{height:auto;white-space:normal;min-width:fit-content}
+.dialog .head h2{min-width:0}
+.dialog .head{flex-wrap:nowrap}
+.dialog .guard .primary,.dialog .actions button{height:auto;min-height:44px}
+.dialog .entryForm>.soft span,.hintBox button span{min-width:0;overflow-wrap:anywhere}
+@media (max-width:570px) {
+ .cards .wideValue,.summaryBox .wideValue,.forecast.wideAmounts .big,.assetSummary.wideAmounts .big{font-size:min(1.8rem,6.5vw)}
+ .forecast.wideAmounts .split,.assetSummary.wideAmounts .split{grid-template-columns:1fr}
+ .termEdit{grid-template-columns:1.55em minmax(0,1fr) 44px;gap:4px 7px;margin-bottom:13px}
+ .termEdit input{grid-column:2;font-size:1rem;padding:7px 8px}
+ .termEdit span,.termEdit button{grid-row:1/3}
+ .termEdit button{grid-column:3}
+ .termEdit span{grid-column:1}
+ .dialog .entryForm .categories{grid-template-columns:repeat(auto-fit,minmax(min(100%,3rem),1fr))}
+ .row.tx .grow{flex-basis:6.5em}
+ .termDate{gap:2px 7px}
+ .timeline .row .grow{flex-basis:10em}
+ .timeline .row .grow small{margin-top:4px}
+ .timeline .row strong,.row.dueRow strong{font-size:.92rem}
+ .rank,.ring .rank{min-width:min(100%,12rem)}
+ .hero .metrics{flex-wrap:wrap;row-gap:10px}
+ .hero .metrics button{max-width:100%}
+ .metrics.longAmounts button{row-gap:2px}
+ .metrics.longAmounts button b{margin-left:auto}
+ header{flex-wrap:wrap}
+ .tools{margin-left:auto}
+ .wideAmounts .split>div{column-gap:6px}
+ .hero .longTotal{overflow-wrap:anywhere}
+ .dialog .customPct{flex-wrap:wrap}
+ .customPct input{flex:1 1 10.5em}
+}

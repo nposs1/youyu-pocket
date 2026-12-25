@@ -214,7 +214,7 @@ export function DebtPlan({ b, x, show, pay, today }) {
     <>
       <div className="summaryBox">
         <small>{x.name} · 剩余待还</small>
-        <strong className="big">{show(left)}</strong>
+        <strong className={show(left).length > 10 ? 'big wideValue' : 'big'}>{show(left)}</strong>
         <small>
           {x.mode === '灵活还款' ? '灵活还款' : due.length + ' 期待付 · 共 ' + plan.length + ' 期'}
         </small>
@@ -234,11 +234,20 @@ export function DebtPlan({ b, x, show, pay, today }) {
               <CircleCheck className="green" size={18} />
             )}
             <div className="grow">
-              <b>{r.date ? '第 ' + r.n + ' 期 · ' + r.date : '随时还款'}</b>
+              <b className="termDate">
+                {r.date ? (
+                  <>
+                    <span>第 {r.n} 期</span> <time>{r.date}</time>
+                  </>
+                ) : (
+                  '随时还款'
+                )}
+              </b>
               <small className={r.left && r.date && r.date < today ? 'red' : ''}>
                 {r.left && r.date && r.date < today ? '逾期 · ' : ''}
-                {r.left ? (r.paid ? '部分还款' : '待还') : '已还清'} · 已还 {show(r.paid)} /{' '}
-                {show(r.amount)}
+                {r.left ? (r.paid ? '部分还款' : '待还') : '已还清'} · 已还 <span>{show(r.paid)}</span>
+                {' / '}
+                <span>{show(r.amount)}</span>
               </small>
             </div>
             <strong>{show(r.left)}</strong>
@@ -253,7 +262,7 @@ export function DebtPlan({ b, x, show, pay, today }) {
             <div className="summaryBox" key={i}>
               <b>{c.reason}</b>
               <small>
-                {c.date} · 调整后 {c.count} 期 · 总额 {show(c.before)} → {show(c.after)}
+                <time>{c.date}</time> · 调整后 {c.count} 期 · 总额 {show(c.before)} → {show(c.after)}
               </small>
             </div>
           ))}

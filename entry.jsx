@@ -138,7 +138,13 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
       ) : (
         <div className="entryTitle">
           {debt?.name || b.f.find((r) => r.id === x.fixed)?.name} ·{' '}
-          {debt ? '债务还款' : '固定支出 ' + x.period}
+          {debt ? (
+            '债务还款'
+          ) : (
+            <>
+              固定支出 <time>{x.period}</time>
+            </>
+          )}
         </div>
       )}
       <Money initial={x.amount} onChange={(e) => M(e.target.value)} />
@@ -201,14 +207,18 @@ export function Entry({ b, x = {}, type, Category, show, save, fail, busy, today
             F(suggested.r.id)
           }}
         >
-          关联 {suggested.d.name} · 第 {suggested.r.n} 期 · {suggested.r.date}
+          <span>
+            关联 {suggested.d.name} · 第 {suggested.r.n} 期 · <time>{suggested.r.date}</time>
+          </span>
         </button>
       )}
       {!!fixed.length && (
         <div className="hintBox">
           {hint && !bill && (
             <button className="soft" type="button" onClick={() => B(hint.id)}>
-              关联 {hint.f.name} · {hint.period}
+              <span>
+                关联 {hint.f.name} · <time>{hint.period}</time>
+              </span>
             </button>
           )}
           <Picker
